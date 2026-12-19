@@ -576,7 +576,7 @@ theorem diagonal_of_book {η : ℝ} (hr : 2 ≤ r) (hs : 2 ≤ log (r : ℝ))
   have hmn := (ramsey_spec r (K+1) hr).2 (show n ∈ {m | Forces r (K+1) m} from hn)
   exact (show (ramsey r (K+1) : ℝ) ≤ n by exact_mod_cast hmn).trans (Nat.floor_le hz.le)
 
-/-- A fixed-colour range treated in the paper by Balister et al. -/
+/-- The fixed-colour bound obtained by adding unused colours in Section 5. -/
 def SmallColours (r₀ : ℕ) : Prop :=
   ∀ r : ℕ, 2 ≤ r → r < r₀ → ∃ δ : ℝ, 0 < δ ∧
     ∃ k₀ : ℕ, ∀ k : ℕ, k₀ ≤ k →
@@ -2697,7 +2697,7 @@ theorem total_length {r B : ℕ} {b : Fin r → ℕ} {d v : Fin r → ℝ} {x : 
   rw [sum_add_distrib, ← sum_div, ← mul_sum, sum_add_distrib, sum_const, card_univ,
     Fintype.card_fin, nsmul_eq_mul, mul_comm (r : ℝ) 2]
 
-/-- The final bound (3.1) with explicit sufficient size assumptions.
+/-- The total spine-length bound with explicit sufficient size assumptions.
 `R = ρ B`, `E = B/N` and `U = r u`. -/
 theorem total_length_five {r B : ℕ} {b : Fin r → ℕ} {d v : Fin r → ℝ}
     {R E U : ℝ} (hb : ∀ i, (b i : ℝ) / B ≤ 1/10)
@@ -7939,9 +7939,9 @@ lemma subset_weights (A : Finset ι) (a : ℝ) :
   simp only [prod_const] at h
   simp [h]
 
-/-- The comparison is simultaneous in all subsets. Strong induction dispenses with
-the auxiliary maximum of ratios in the paper. The bound for the empty set is
-included in the same argument. -/
+/-- Section 4 compares the integrals on all coordinate subsets at once.
+Strong induction on the size of the subset bounds the truncation error
+relative to its Gaussian mass, starting with the empty set. -/
 theorem relative_error (U : Finset ι) (D F G : Finset ι → ℝ) {b p ε γ : ℝ}
     (hb : 0 < b) (hp : 0 ≤ p) (hD : D ∅ = 1)
     (hd : ∀ A ⊆ U, ∀ i ∈ A, b * D (A.erase i) ≤ D A)
@@ -12475,8 +12475,8 @@ section
 
 Inside one cell, divide every subcell by a single offending indicator.
 The new residual is orthogonal to functions on the old subcells, so its
-tensor square detects an energy gain. This implements the same local
-approximation as a spectral projection without a basis or a rounding grid.
+tensor square detects an energy gain. The resulting local partitions
+are used for all large partner cells in the proof of Lemma 4.1.
 -/
 
 noncomputable section
@@ -13348,10 +13348,10 @@ section
 /-!
 # Fixed numbers of colours
 
-Stop when any target falls below 99% of its original value. While all
-targets stay above this threshold, each removed vertex costs at most
-twice the logarithm of the number of colours in the logarithmic size
-of the remaining set. This second invariant avoids a Stirling estimate.
+For an avoiding set the potential bound keeps every target above 99%
+of its initial value. We apply the same bound again after each reduction.
+The loss in logarithmic size is at most twice the logarithm of the
+number of colours per removed spine vertex, preserving the second bound.
 -/
 noncomputable section
 namespace MR

@@ -11,32 +11,76 @@
   },
   "file": {
     "name": "Ramsey.lean",
-    "bytes": 660096,
+    "bytes": 660117,
     "lines": 14668,
-    "sha256": "8ca5bdff8ac561ae176e5b4d3f18b754cc539b0c1496175974a066efecd86ccf"
+    "sha256": "462765ef3a0d5ad36e99b0ed37dfa9f02c6e98237835a57f0f332ac0c00fd3bf"
   },
   "check": {
-    "input": "Ramsey.lean followed immediately by the seven print commands from Audit.lean, without its import line or the blank line.",
-    "suffix": "#print axioms MR.selection_theorem\n#print axioms MR.book_of_selection\n#print axioms MR.small_of_selection\n#print axioms MR.ramsey_bound\n#print axioms MR.morris\n#print axioms MR.root_limsup\n#print axioms multicolour_ramsey\n",
+    "input": "Ramsey.lean followed immediately by the 45 axiom checks and six type checks from Audit.lean, omitting the import and blank line.",
+    "suffix": "#print axioms MR.ramsey_spec\n#print axioms MR.multi_drop\n#print axioms MR.potential_gain\n#print axioms MR.eliminate_surplus\n#print axioms MR.diagonal_of_book\n#print axioms MR.large_parameters\n#print axioms MR.Profile.Data.budget\n#print axioms MR.Lengths.factorial_product\n#print axioms MR.SmallProfile.exponent_bound\n#print axioms MR.Maximum.exists_book\n#print axioms MR.Maximum.stable_of_max\n#print axioms MR.Page.Minimum.height_extension\n#print axioms MR.Scale.loss\n#print axioms MR.Stability.localData\n#print axioms MR.Kernel.kernelInput\n#print axioms MR.book_of_selection\n#print axioms MR.Partition.cell_partition\n#print axioms MR.Partition.large_step\n#print axioms MR.Partition.exists_cuts\n#print axioms MR.Spectral.counting_from_partition\n#print axioms MR.Spectral.cumulants_from_partition\n#print axioms MR.Mixed.lower\n#print axioms MR.Selection.even_moment\n#print axioms MR.Recurrence.recurrence\n#print axioms MR.Cross.of_recurrence\n#print axioms MR.CellMoments.cross\n#print axioms MR.Norms.good_pairs\n#print axioms MR.Characteristic.characteristic_estimate\n#print axioms MR.Characteristic.projected_cube_rate\n#print axioms MR.Frequency.cosine_identity\n#print axioms MR.Gaussian.marginal\n#print axioms MR.Fourier.relative_error\n#print axioms MR.LocalFourier.lower\n#print axioms MR.selection_theorem\n#print axioms MR.SmallProfile.Data.budget\n#print axioms MR.padded_of_selection\n#print axioms MR.Padding.denominator\n#print axioms MR.Padding.transfer\n#print axioms MR.SmallOuter.eliminate\n#print axioms MR.small_of_selection\n#print axioms MR.ramsey_bound\n#print axioms MR.morris\n#print axioms MR.root_limsup\n#print axioms MR.finite_of_main\n#print axioms multicolour_ramsey\n#check MR.selection_theorem\n#check MR.book_of_selection\n#check MR.padded_of_selection\n#check MR.small_of_selection\n#check MR.ramsey_bound\n#check multicolour_ramsey\n",
     "result": {
       "failed_declarations": [],
       "lean_messages": {
         "errors": [],
         "infos": [
-          "-:14669:0-14669:6: info: 'MR.selection_theorem' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
-          "-:14670:0-14670:6: info: 'MR.book_of_selection' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
-          "-:14671:0-14671:6: info: 'MR.small_of_selection' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
-          "-:14672:0-14672:6: info: 'MR.ramsey_bound' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
-          "-:14673:0-14673:6: info: 'MR.morris' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
-          "-:14674:0-14674:6: info: 'MR.root_limsup' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
-          "-:14675:0-14675:6: info: 'multicolour_ramsey' depends on axioms: [propext, Classical.choice, Quot.sound]\n"
+          "-:14669:0-14669:6: info: 'MR.ramsey_spec' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14670:0-14670:6: info: 'MR.multi_drop' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14671:0-14671:6: info: 'MR.potential_gain' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14672:0-14672:6: info: 'MR.eliminate_surplus' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14673:0-14673:6: info: 'MR.diagonal_of_book' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14674:0-14674:6: info: 'MR.large_parameters' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14675:0-14675:6: info: 'MR.Profile.Data.budget' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14676:0-14676:6: info: 'MR.Lengths.factorial_product' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14677:0-14677:6: info: 'MR.SmallProfile.exponent_bound' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14678:0-14678:6: info: 'MR.Maximum.exists_book' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14679:0-14679:6: info: 'MR.Maximum.stable_of_max' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14680:0-14680:6: info: 'MR.Page.Minimum.height_extension' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14681:0-14681:6: info: 'MR.Scale.loss' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14682:0-14682:6: info: 'MR.Stability.localData' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14683:0-14683:6: info: 'MR.Kernel.kernelInput' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14684:0-14684:6: info: 'MR.book_of_selection' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14685:0-14685:6: info: 'MR.Partition.cell_partition' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14686:0-14686:6: info: 'MR.Partition.large_step' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14687:0-14687:6: info: 'MR.Partition.exists_cuts' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14688:0-14688:6: info: 'MR.Spectral.counting_from_partition' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14689:0-14689:6: info: 'MR.Spectral.cumulants_from_partition' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14690:0-14690:6: info: 'MR.Mixed.lower' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14691:0-14691:6: info: 'MR.Selection.even_moment' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14692:0-14692:6: info: 'MR.Recurrence.recurrence' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14693:0-14693:6: info: 'MR.Cross.of_recurrence' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14694:0-14694:6: info: 'MR.CellMoments.cross' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14695:0-14695:6: info: 'MR.Norms.good_pairs' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14696:0-14696:6: info: 'MR.Characteristic.characteristic_estimate' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14697:0-14697:6: info: 'MR.Characteristic.projected_cube_rate' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14698:0-14698:6: info: 'MR.Frequency.cosine_identity' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14699:0-14699:6: info: 'MR.Gaussian.marginal' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14700:0-14700:6: info: 'MR.Fourier.relative_error' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14701:0-14701:6: info: 'MR.LocalFourier.lower' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14702:0-14702:6: info: 'MR.selection_theorem' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14703:0-14703:6: info: 'MR.SmallProfile.Data.budget' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14704:0-14704:6: info: 'MR.padded_of_selection' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14705:0-14705:6: info: 'MR.Padding.denominator' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14706:0-14706:6: info: 'MR.Padding.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14707:0-14707:6: info: 'MR.SmallOuter.eliminate' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14708:0-14708:6: info: 'MR.small_of_selection' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14709:0-14709:6: info: 'MR.ramsey_bound' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14710:0-14710:6: info: 'MR.morris' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14711:0-14711:6: info: 'MR.root_limsup' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14712:0-14712:6: info: 'MR.finite_of_main' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14713:0-14713:6: info: 'multicolour_ramsey' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14714:0-14714:6: info: MR.selection_theorem : MR.Selection.AsymptoticStatement\n",
+          "-:14715:0-14715:6: info: MR.book_of_selection {r K : ℕ} {lam : ℝ} (hl : 1 ≤ lam) (hr : 100 ≤ ↑r) (hs : 200 ≤ Real.log ↑r)\n  (he : 1 ≤ 1 / (100 * lam) * ↑r) (he2 : 2400 * Real.log ↑r ≤ (1 / (100 * lam)) ^ 2 * ↑r) (ht : 8 * (lam * ↑r) ≤ ↑r ^ 2)\n  (hk : ↑r ^ 1000 ≤ ↑K) (hsel : MR.Selection.Statement r K lam) : MR.BookStep r K (1 / (100 * lam))\n",
+          "-:14716:0-14716:6: info: MR.padded_of_selection {q r K : ℕ} {lam : ℝ} (hl : 1 ≤ lam) (hq : 2 ≤ q) (hqr : q ≤ r) (hqq : ↑q ^ 2 ≤ ↑r)\n  (hr : 100 ≤ ↑r) (hscale : 1000000 * (lam * ↑r) ^ 2 * Real.log ↑r ≤ ↑r ^ 3) (ht : 8 * (lam * ↑r) ≤ ↑r ^ 2)\n  (hk : ↑r ^ 1000 ≤ ↑K) (hsel : MR.Selection.Statement r K lam) :\n  MR.Padding.PaddedBook q r K (MR.SmallProfile.gamma q (lam * ↑r))\n",
+          "-:14717:0-14717:6: info: MR.small_of_selection (h : MR.Selection.AsymptoticStatement) (r₀ : ℕ) : MR.SmallColours r₀\n",
+          "-:14718:0-14718:6: info: MR.ramsey_bound : MR.MainStatement\n",
+          "-:14719:0-14719:6: info: multicolour_ramsey :\n  ∃ c,\n    0 < c ∧\n      ∀ (r : ℕ),\n        2 ≤ r →\n          ∃ k₀,\n            ∀ (k : ℕ),\n              k₀ ≤ k →\n                ∃ n,\n                  ↑n ≤ ↑r ^ (r * k) * Real.exp (-c * ↑k * Real.log ↑r) ∧\n                    ∀ (χ : Fin n → Fin n → Fin r),\n                      (∀ (x y : Fin n), χ x y = χ y x) → ∃ i Q, Q.card = k ∧ ∀ x ∈ Q, ∀ y ∈ Q, x ≠ y → χ x y = i\n"
         ],
         "warnings": []
       },
       "okay": true,
       "timings": {
-        "parse_ms": 56008,
-        "total_ms": 56710
+        "parse_ms": 77349,
+        "total_ms": 78081
       },
       "tool_messages": {
         "errors": [],
@@ -44,9 +88,10 @@
         "warnings": []
       },
       "info": {
-        "request_id": "a4db23e4-a31f-4efe-aec5-f88d187775bb",
+        "request_id": "bf73717c-40a1-4513-adb9-a67335dc9e33",
         "environment": "lean-4.37.0",
-        "total_request_time_ms": 59017,
+        "total_request_time_ms": 80391,
+        "execution_time_ms": 80390,
         "cached_response": false
       }
     }
@@ -74,10 +119,10 @@
       "negation": null,
       "okay": true,
       "timings": {
-        "candidate_ms": 55616,
+        "candidate_ms": 73111,
         "declarations_ms": 1951,
-        "formal_statement_ms": 33,
-        "total_ms": 57893
+        "formal_statement_ms": 1148,
+        "total_ms": 76503
       },
       "tool_messages": {
         "errors": [],
@@ -85,11 +130,23 @@
         "warnings": []
       },
       "info": {
-        "request_id": "55a471a0-0806-4727-a2dd-5a110a0a2387",
+        "request_id": "c4ffee39-6870-4a5c-8fa0-7137fcd21b8d",
         "environment": "lean-4.37.0",
-        "total_request_time_ms": 58580,
+        "total_request_time_ms": 77097,
+        "execution_time_ms": 77096,
         "cached_response": false
       }
-    }
+    },
+    "formal_statement": "import Mathlib\n\ntheorem multicolour_ramsey :\n    ∃ c : ℝ, 0 < c ∧ ∀ r : ℕ, 2 ≤ r → ∃ k₀ : ℕ, ∀ k : ℕ, k₀ ≤ k →\n      ∃ n : ℕ, (n : ℝ) ≤ (r : ℝ) ^ (r * k) * Real.exp (-c * k * Real.log r) ∧\n        ∀ χ : Fin n → Fin n → Fin r, (∀ x y, χ x y = χ y x) →\n          ∃ (i : Fin r) (Q : Finset (Fin n)), Q.card = k ∧\n            ∀ x ∈ Q, ∀ y ∈ Q, x ≠ y → χ x y = i := by sorry\n",
+    "note": "The input candidate is the distributed file. AXLE returned identical content with one extra trailing newline."
+  },
+  "manuscript": {
+    "title": "Multicolour Ramsey numbers and a conjecture of Morris",
+    "tex": "Ramsey_Lean_Aligned.tex",
+    "tex_sha256": "507c5f8490929d4d42d06d3fe7d63ca572ddb94e348b9ddcd85d48ce30d38369",
+    "pdf": "Ramsey_Lean_Aligned.pdf",
+    "pdf_sha256": "941642d4dd636214d37a44bd630f9e62e3ab02c88620bc597518a1b685b7e6d6",
+    "pages": 30,
+    "scope": "These checksums identify the companion manuscript. AXLE checks the Lean source."
   }
 }
