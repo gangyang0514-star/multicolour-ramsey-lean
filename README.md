@@ -1,114 +1,108 @@
 # Multicolour Ramsey numbers and a conjecture of Morris
 
-This project gives a Lean 4 proof of Theorem 1.1. There is an absolute
-$c>0$ such that, for every integer $r\ge 2$ and all $k\ge k_0(r)$,
+For every integer $r\ge 2$ and all sufficiently large $k$ depending on $r$,
+the diagonal multicolour Ramsey number satisfies
 
-$$R_r(k)\le r^{rk}\exp(-ck\log r)=r^{(r-c)k}.$$
+$$R_r(k)\le r^{(r-c)k}=r^{rk}\exp(-ck\log r).$$
 
-The constant is chosen before the number of colours. The threshold for
-the clique size may depend on that number.
+Here $c>0$ is independent of $r$. Taking $\delta=c\log 2$ gives
+Morris's Conjecture 9.4 in his 2026 ICM survey.
 
-## What to check first
+## What the proof establishes
 
-The [final theorem](Ramsey.lean#L14661) states the bound directly in
-terms of finite sets and functions. It uses only Mathlib notation and
-types. The diagonal of the colouring is immaterial, since the conclusion
-tests distinct vertices only.
+Start with [multicolour_ramsey_exact](Ramsey.lean#L15137). Its statement
+uses only Lean and Mathlib definitions. The witnesses $c$ and $\lambda$
+precede the quantifier over the number of colours. For each admissible
+$k$, the witness $N$ is the **least** order forcing a monochromatic
+clique on exactly $k$ vertices. The theorem gives both bounds for that
+same $N$ and the explicit triple-exponential threshold for large $r$.
 
-```lean
-theorem multicolour_ramsey :
-    ∃ c : ℝ, 0 < c ∧ ∀ r : ℕ, 2 ≤ r → ∃ k₀ : ℕ, ∀ k : ℕ, k₀ ≤ k →
-      ∃ n : ℕ, (n : ℝ) ≤ (r : ℝ) ^ (r * k) * Real.exp (-c * k * Real.log r) ∧
-        ∀ χ : Fin n → Fin n → Fin r, (∀ x y, χ x y = χ y x) →
-          ∃ (i : Fin r) (Q : Finset (Fin n)), Q.card = k ∧
-            ∀ x ∈ Q, ∀ y ∈ Q, x ≠ y → χ x y = i
-```
+A colouring is a symmetric function on pairs of vertices of `Fin n`
+with values in `Fin r`. Only distinct vertices are tested. The proof
+of [forces_iff_finite](Ramsey.lean#L750) transfers both directions
+between these colourings and the natural-number formulation of avoidance.
+[ramsey_finite_spec](Ramsey.lean#L790) transports minimality.
+The shorter [multicolour_ramsey](Ramsey.lean#L15062) remains available.
 
-[MR.ramsey_spec](Ramsey.lean#L458) proves that the Ramsey number is the
-least forcing order. [MR.ramsey_bound](Ramsey.lean#L14644) gives the
-bound for this number. [MR.finite_of_main](Ramsey.lean#L14600) passes to
-the displayed statement, extracting exactly $k$ vertices.
-[MR.morris](Ramsey.lean#L14648) gives the fixed-colour consequence
-with a uniform positive saving, and [MR.root_limsup](Ramsey.lean#L14650)
-bounds the exponential growth rate.
+## Guide to the four-section manuscript
 
-## Proof guide to the 30-page manuscript
+The numbering follows the 20-page version of *Multicolour Ramsey numbers
+and a conjecture of Morris*. [AXLE.json](AXLE.json) identifies the
+companion TeX and PDF by SHA-256.
 
-The proof follows Sections 2–5 of *Multicolour Ramsey numbers and a
-conjecture of Morris*. The two colour ranges use the same simultaneous
-selection theorem. The five steps below explain how the formal
-declarations fit together. Page numbers refer to `Ramsey_Lean_Aligned.pdf`.
-The checksums in [AXLE.json](AXLE.json) identify the matching PDF,
-TeX source and Lean file.
+| Paper | Lean declaration | Content |
+| --- | --- | --- |
+| Conjecture 1.1 | [MR.conjecture_1_1](Ramsey.lean#L15129) | A positive saving independent of the number of colours |
+| Theorem 1.2 | [MR.theorem_1_2](Ramsey.lean#L15119) | The uniform power bound and its exponential form |
+| Threshold (2.2) | [MR.ramsey_bound_explicit](Ramsey.lean#L15076) | A common constant with the stated threshold for every sufficiently large colour count |
+| Proposition 2.1 | [MR.proposition_2_1](Ramsey.lean#L13689) | The [book bound](Ramsey.lean#L441) for unequal targets |
+| Proposition 3.1 | [MR.proposition_3_1](Ramsey.lean#L13643) | Simultaneous selection under the moment and rectangle bounds |
+| Lemma 3.2 | [MR.lemma_3_2](Ramsey.lean#L13561) | A single partition for all products of conditional cumulants |
+| Lemma 3.3 | [MR.lemma_3_3](Ramsey.lean#L13600) | Good pairs of mass at least one half and a uniform complex characteristic-function estimate |
+| Lemma 4.1 | [MR.lemma_4_1](Ramsey.lean#L13724) | The admissibility probability on all active colours |
 
-### 1. Reduction to books (Section 2, pp. 3–4)
+### Section 2. Reduction to books
 
-The exact [multinomial ratio](Ramsey.lean#L88) gives the
-[potential gain](Ramsey.lean#L306) for one book. The induction on the
-[sum of the targets](Ramsey.lean#L499) is written as a minimal
-counterexample in the paper. Both start the diagonal argument with
-the [floor of the proposed upper bound](Ramsey.lean#L540).
+The [factorial cancellation](Ramsey.lean#L89) gives the
+[one-step potential gain](Ramsey.lean#L307). The initial diagonal
+calculation includes the [integral identity](Ramsey.lean#L638),
+[quadratic lower bound](Ramsey.lean#L686) and
+[page-set consequence](Ramsey.lean#L717). Strong induction on the
+[sum of the targets](Ramsey.lean#L500) implements the minimal-counterexample
+argument. An [extremal colouring](Ramsey.lean#L542) on $R_r(k)-1$
+vertices gives the [multinomial estimate](Ramsey.lean#L571) before
+the conversion to a power of $r$.
 
-### 2. Book construction (Section 3, pp. 5–14)
+### Section 3. Selection
 
-The book criterion groups several steps. The
-[falling-factorial comparison](Ramsey.lean#L2498) and
-[spine-length budget](Ramsey.lean#L3243) allow the choice of a
-[maximal configuration](Ramsey.lean#L985). Its
-[stability](Ramsey.lean#L732) and the [extension bound](Ramsey.lean#L1503)
-supply the [local estimates](Ramsey.lean#L5398) for
-[Lemma 3.1](Ramsey.lean#L5184). Applying Proposition 2.2 to the
-resulting kernels gives [Proposition 2.1](Ramsey.lean#L5481).
+The [finite-span reduction](Ramsey.lean#L13504) handles real inner product
+spaces of arbitrary dimension. The [sum of squares](Ramsey.lean#L13522)
+is the coordinate form of (3.1). A [common partition](Ramsey.lean#L13415)
+gives the [cumulant bound](Ramsey.lean#L11147) and supplies the moment
+estimates carried from Lemma 3.2 to Lemma 3.3. The proof combines those
+estimates with [relative Fourier error control](Ramsey.lean#L8119)
+to obtain the [local probability bound](Ramsey.lean#L9279).
 
-### 3. Simultaneous selection (Section 4, pp. 14–25)
+### Section 4. Book construction
 
-For Lemma 4.1, [indicator refinements](Ramsey.lean#L12703)
-give an [energy increment](Ramsey.lean#L12907). A
-[single partition](Ramsey.lean#L13263) controls all the required
-monomials. The [counting estimate](Ramsey.lean#L10668) and
-[partition-lattice identity](Ramsey.lean#L10686) give the
-[cumulant product bound](Ramsey.lean#L10976) on a common pair of cells.
-The [moment recurrence](Ramsey.lean#L12034) and
-[characteristic-function comparison](Ramsey.lean#L7331) lead to the
-Fourier integral estimate. [Induction on coordinate subsets](Ramsey.lean#L7945)
-bounds the relative truncation error. The resulting
-[probability bound](Ramsey.lean#L9106) yields
-[Proposition 2.2](Ramsey.lean#L13340).
+The [page-minimum inequality](Ramsey.lean#L1684), [rectangle estimate](Ramsey.lean#L4103)
+and [extension decrement](Ramsey.lean#L13750) control feasible
+configurations. The [active-colour test](Ramsey.lean#L13703) agrees with
+the full test after setting terminal kernels to zero. The
+[book construction](Ramsey.lean#L5656) establishes the deterministic
+estimates packaged in the hypotheses of Lemma 4.1.
 
-### 4. Fixed colours (Section 5, pp. 26–29)
+### Small colour counts
 
-Add unused colours, each with target one, and apply Proposition 2.2 in
-the enlarged dimension to obtain [equation (5.2)](Ramsey.lean#L14530).
-The [denominator comparison](Ramsey.lean#L13691) shows that
-[returning to the original colours](Ramsey.lean#L13779) retains
-at least half the exponential gain. The
-[second induction](Ramsey.lean#L13446) preserves both (5.5) and (5.6).
-This proves the [fixed-colour bound (5.1)](Ramsey.lean#L14557).
-
-### 5. Conclusion (p. 29)
-
-[Combining the two ranges](Ramsey.lean#L14644) gives a positive
-constant independent of the number of colours. The paper cites
-standard results directly and groups related declarations into
-single arguments. The mathematical correspondence was reviewed
-separately from the machine check of the Lean source.
+Section 2 of the paper cites Balister et al. for each of the finitely many
+small colour counts. Lean proves the needed estimate internally by
+[adding unused colours](Ramsey.lean#L14953) and
+[transferring the bound back](Ramsey.lean#L14980).
+The [unconditional result](Ramsey.lean#L15045) discharges both ranges.
+Auxiliary estimates sometimes use different arguments from the text.
+The verification covers the formal statements and their mathematical
+dependencies. It does not certify the historical discussion or bibliography.
 
 ## Verification
 
-AXLE checked the full file with Lean 4.37.0 and Mathlib.
-`verify_proof` compared the proof against the finite statement above
-with strict import and type matching. It permitted no proof holes
-or extra axioms. Both `check` and `verify_proof` succeeded with
-no warnings, errors or failed declarations.
+AXLE checked all 15,168 lines of [Ramsey.lean](Ramsey.lean) with Lean
+4.37.0 and Mathlib. Both runs returned `okay = true` with zero errors,
+warnings or failed declarations. The [audit](Audit.lean) inspects 66
+axiom sets and 16 types. Each inspected proof uses exactly `propext`,
+`Classical.choice` and `Quot.sound`.
 
-[Audit.lean](Audit.lean) contains 45 axiom checks and six type checks.
-Every axiom check listed exactly `propext`, `Classical.choice`
-and `Quot.sound`. [AXLE.json](AXLE.json) records the target, settings,
-diagnostics, request identifiers and file checksums.
+| AXLE operation | Request ID |
+| --- | --- |
+| `check` | `1a0fd389-14c5-4526-aa04-d326a44ce790` |
+| `verify_proof` | `9bc80ca1-b91c-49c5-be25-a9a291ac25ef` |
 
-### Reproduce with Lake
+[AXLE.json](AXLE.json) records the two target statements, strict
+options, diagnostics and hashes. Proof placeholders occur only in
+the verifier's statement templates. The candidate has no placeholders
+or new axioms. Both targets were checked with exact imports and types.
 
-With Elan installed, run these commands from the project directory.
+To repeat the Lean checks with Elan, run the following commands in the
+project directory. The recorded runs were performed in AXLE.
 
 ```sh
 lake update
@@ -117,12 +111,8 @@ lake build Ramsey
 lake env lean Audit.lean
 ```
 
-The toolchain and Mathlib revision are set in [lean-toolchain](lean-toolchain)
-and [lakefile.toml](lakefile.toml). The recorded checks were performed
-in AXLE. The commands above describe how to repeat the checks locally.
-
 ## AI assistance
 
-OpenAI ChatGPT helped develop the arguments, draft and revise the
-manuscript, write and debug the Lean formalization, and compare the
-exposition with the checked proof. AXLE ran the Lean checks.
+OpenAI ChatGPT assisted with the arguments, manuscript revisions,
+formalization and comparison between the manuscript and Lean.
+AXLE ran the proof checks.
