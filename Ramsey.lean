@@ -3,9 +3,10 @@ import Mathlib
 /-!
 # Multicolour Ramsey numbers and a conjecture of Morris
 
-Main theorem: `multicolour_ramsey`, stated using only Mathlib types.
+Theorem 1.2 and Conjecture 1.1, including minimality and the explicit
+threshold for large r, are combined in `multicolour_ramsey_exact`.
 Least forcing order: `MR.ramsey_bound`.
-Selection for Gram kernels: `MR.selection_theorem`.
+Selection for Gram kernels: `MR.proposition_3_1`.
 The small-colour argument uses extra unused colours. The partition
 argument uses successive indicator refinements.
 
@@ -537,46 +538,65 @@ theorem eliminate_surplus {η : ℝ} (hr : 2 ≤ r) (hs : 2 ≤ log (r : ℝ))
     exact ih _ (show mass (drop b i Q.card) < n by omega)
       P (drop b i Q.card) hPn hb' hnext hi' rfl
 
+/-- The extremal colouring used in Section 2 has exactly R_r(K+1) - 1 vertices. -/
+theorem extremal_colouring (hr : 2 ≤ r) (hK : 0 < K) :
+    ∃ (χ : ℕ → ℕ → Fin r) (W : Finset ℕ), SymmetricColour χ ∧ W.Nonempty ∧
+      Avoid χ W (fun _ => K) ∧ W.card + 1 = ramsey r (K+1) := by
+  let n := ramsey r (K+1)
+  have hspec := ramsey_spec r (K+1) hr
+  have hn : 1 < n := by
+    by_contra! h
+    let i : Fin r := ⟨0, by omega⟩
+    apply hspec.1 (fun _ _ => i) (fun _ _ => rfl)
+    intro _ Q hQ _
+    have hcard := card_le_card hQ
+    rw [card_range] at hcard
+    change Q.card ≤ K + 1 - 1
+    change ramsey r (K+1) ≤ 1 at h
+    omega
+  have hbad : ¬ Forces r (K+1) (n-1) := by
+    intro hh
+    have : n ≤ n - 1 := hspec.2 (show n - 1 ∈ {m | Forces r (K+1) m} from hh)
+    omega
+  unfold Forces at hbad
+  push Not at hbad
+  obtain ⟨χ,hχ,ha⟩ := hbad
+  refine ⟨χ, range (n-1), hχ, card_pos.mp (by rw [card_range]; omega), ?_, ?_⟩
+  · simpa only [Nat.add_sub_cancel] using ha
+  · rw [card_range]
+    exact Nat.sub_add_cancel (by omega : 1 ≤ n)
+
+/-- The intermediate multinomial estimate, with the full saving before
+the replacement of the factorial ratio by a power of r. -/
+theorem multinomial_of_book {η : ℝ} (hr : 2 ≤ r) (hs : 2 ≤ log (r : ℝ))
+    (he : 0 < η) (he' : η ≤ 1/100) (hk : 0 < K) (book : BookStep r K η) :
+    (ramsey r (K+1) : ℝ) ≤ multi (fun _ : Fin r => K) * exp (-η * K * log r) := by
+  obtain ⟨χ,W,hχ,hw,ha,hcard⟩ := extremal_colouring hr hk
+  have hm : mass (fun _ : Fin r => K) = r*K := by simp [mass]
+  have h : potential W (fun _ : Fin r => K) ≤
+      rho r η * ((r:ℝ) * K - mass (fun _ : Fin r => K)) - η * K * log r :=
+    le_of_not_gt (eliminate_surplus hr hs he he' hk book hχ W _ hw (fun _ => le_rfl) ha)
+  rw [potential, hm, Nat.cast_mul, sub_self, mul_zero] at h
+  rw [← hcard, Nat.cast_add, Nat.cast_one]
+  have hp := multi_positive (fun _ : Fin r => K)
+  apply (log_le_log_iff (by positivity) (mul_pos hp (exp_pos _))).mp
+  rw [log_mul hp.ne' (exp_pos _).ne', log_exp]
+  linarith only [h]
+
 theorem diagonal_of_book {η : ℝ} (hr : 2 ≤ r) (hs : 2 ≤ log (r : ℝ))
     (he : 0 < η) (he' : η ≤ 1/100) (hk : 0 < K) (book : BookStep r K η) :
     (ramsey r (K+1) : ℝ) ≤ (r:ℝ)^(r*(K+1)) * exp (-η * (K+1 : ℝ) * log r) := by
-  let z := (r:ℝ)^(r*(K+1)) * exp (-η * (K+1 : ℝ) * log r)
+  refine (multinomial_of_book hr hs he he' hk book).trans ?_
+  refine (mul_le_mul_of_nonneg_right (multi_upper r K hr) (exp_pos _).le).trans ?_
   have hr1 : (1:ℝ) < r := by exact_mod_cast hr
-  have hr0 : (0:ℝ) < r := by linarith
-  have hz : 0 < z := by unfold z; positivity
-  have heR : 0 ≤ ((r : ℝ) - η) * log r := mul_nonneg (by linarith) (by linarith)
-  have hl : log z = ((r:ℝ)-η) * log r * (K+1 : ℝ) := by
-    unfold z
-    rw [log_mul (by positivity) (exp_pos _).ne', log_pow, log_exp]
-    push_cast
-    ring
-  have hone : (1 : ℝ) ≤ z := by
-    apply (log_le_log_iff (by norm_num) hz).mp
-    rw [log_one, hl]
-    exact mul_nonneg heR (by positivity)
-  let n := ⌊z⌋₊
-  have hw : (range n).Nonempty := by
-    apply card_pos.mp
-    rw [card_range]
-    exact Nat.le_floor (by simpa using hone : ((1 : ℕ) : ℝ) ≤ z)
-  have hn : Forces r (K+1) n := by
-    intro χ hsym ha
-    simp only [Nat.add_sub_cancel] at ha
-    apply eliminate_surplus hr hs he he' hk book hsym (range n) (fun _ => K) hw
-      (fun _ => le_rfl) ha
-    have hb := Real.log_le_log (multi_positive _) (multi_upper r K hr)
-    rw [log_pow] at hb
-    push_cast at hb
-    have hm : mass (fun _ : Fin r => K) = r*K := by simp [mass]
-    have hz' : log z < log ((n:ℝ) + 1) := Real.log_lt_log hz (Nat.lt_floor_add_one z)
-    unfold potential
-    rw [card_range, hm, Nat.cast_mul, sub_self, mul_zero]
-    rw [hl] at hz'
-    linarith
-  have hmn := (ramsey_spec r (K+1) hr).2 (show n ∈ {m | Forces r (K+1) m} from hn)
-  exact (show (ramsey r (K+1) : ℝ) ≤ n by exact_mod_cast hmn).trans (Nat.floor_le hz.le)
+  have hpos : 0 ≤ ((r:ℝ) - η) * log r := mul_nonneg (by linarith) (by linarith)
+  apply (log_le_log_iff (by positivity) (by positivity)).mp
+  rw [log_mul (by positivity) (exp_pos _).ne', log_mul (by positivity) (exp_pos _).ne',
+    log_pow, log_pow, log_exp, log_exp]
+  push_cast
+  linarith only [hpos]
 
-/-- The fixed-colour bound obtained by adding unused colours in Section 5. -/
+/-- The fixed-colour bound obtained by adding unused colours in the auxiliary padding argument. -/
 def SmallColours (r₀ : ℕ) : Prop :=
   ∀ r : ℕ, 2 ≤ r → r < r₀ → ∃ δ : ℝ, 0 < δ ∧
     ∃ k₀ : ℕ, ∀ k : ℕ, k₀ ≤ k →
@@ -611,9 +631,174 @@ end MR
 end
 end
 
+namespace MR
+open Finset Real
+
+/-- The exact integral formula following (2.1), including an empty spine. -/
+theorem diagonal_log_integrals {r K j : ℕ} (hr : 0 < r) (hj : j ≤ K) :
+    log (((r : ℝ)⁻¹)^j * ((r*K).descFactorial j : ℝ) / (K.descFactorial j : ℝ)) =
+      ∑ h ∈ range j, ∫ u in (h : ℝ) / (r*K : ℝ)..(h : ℝ) / K, 1 / (1-u) := by
+  let f (h : ℕ) := (r : ℝ)⁻¹ * ((r*K - h : ℕ) : ℝ) / ((K-h : ℕ) : ℝ)
+  have hprod : (∏ h ∈ range j, f h) =
+      ((r : ℝ)⁻¹)^j * ((r*K).descFactorial j : ℝ) / (K.descFactorial j : ℝ) := by
+    simp only [f, prod_div_distrib, prod_mul_distrib, prod_const, card_range,
+      Nat.descFactorial_eq_prod_range, Nat.cast_prod]
+  have hle : K ≤ r*K := Nat.le_mul_of_pos_left K hr
+  have hf (h : ℕ) (hh : h ∈ range j) : f h ≠ 0 := by
+    have h₁ := (mem_range.mp hh).trans_le hj
+    have h₂ := h₁.trans_le hle
+    unfold f
+    have : 0 < r*K - h := Nat.sub_pos_of_lt h₂
+    have : 0 < K - h := Nat.sub_pos_of_lt h₁
+    positivity
+  rw [← hprod, Real.log_prod hf]
+  refine sum_congr rfl fun h hh => ?_
+  have hhK := (mem_range.mp hh).trans_le hj
+  have hhr := hhK.trans_le hle
+  have hK : (0 : ℝ) < K := by exact_mod_cast (show 0 < K by omega)
+  have hrK : (h : ℝ) < r * (K : ℝ) := by exact_mod_cast hhr
+  have hk : (h : ℝ) < K := by exact_mod_cast hhK
+  have h₁ := sub_pos.mpr ((div_lt_one hK).mpr hk)
+  have h₂ := sub_pos.mpr ((div_lt_one (by positivity)).mpr hrK)
+  rw [intervalIntegral.integral_comp_sub_left (fun u : ℝ => 1/u) 1,
+      integral_one_div (Set.notMem_uIcc_of_lt h₁ h₂)]
+  congr 1
+  unfold f
+  rw [Nat.cast_sub hhr.le, Nat.cast_mul, Nat.cast_sub hhK.le]
+  field_simp
+
+/-- The integrand in the preceding formula is at least one on each interval. -/
+private theorem diagonal_integral_lower {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (hb : b < 1) :
+    b - a ≤ ∫ u in a..b, 1 / (1-u) := by
+  have hcont : ContinuousOn (fun u : ℝ => 1 / (1-u)) (Set.uIcc a b) := by
+    rw [Set.uIcc_of_le hab]
+    exact continuousOn_const.div (continuousOn_const.sub continuousOn_id)
+      (fun _ hu => (sub_pos.mpr (hu.2.trans_lt hb)).ne')
+  calc
+    b - a = ∫ _u : ℝ in a..b, (1 : ℝ) := by
+      rw [intervalIntegral.integral_const, smul_eq_mul, mul_one]
+    _ ≤ _ := intervalIntegral.integral_mono_on hab intervalIntegrable_const
+      hcont.intervalIntegrable (fun _ hu =>
+        (one_le_div (sub_pos.mpr (hu.2.trans_lt hb))).mpr
+          (sub_le_self _ (ha.trans hu.1)))
+
+/-- The quadratic gain from a spine of length j for equal initial targets. -/
+theorem diagonal_log_gain {r K j : ℕ} (hr : 0 < r) (hj : j ≤ K) :
+    (1 - 1 / (r : ℝ)) * ((j : ℝ) * ((j : ℝ) - 1) / (2 * K)) ≤
+      log (((r : ℝ)⁻¹)^j * ((r*K).descFactorial j : ℝ) / (K.descFactorial j : ℝ)) := by
+  rw [diagonal_log_integrals hr hj]
+  have hsum (n : ℕ) : (∑ h ∈ range n, (h : ℝ)) = (n : ℝ)*((n : ℝ)-1)/2 := by
+    induction n with
+    | zero => simp
+    | succ n ih => rw [sum_range_succ, ih, Nat.cast_succ]; ring
+  calc
+    _ = ∑ h ∈ range j, ((1 - 1 / (r : ℝ)) / K * (h : ℝ)) := by
+      rw [← mul_sum, hsum]
+      ring
+    _ ≤ _ := by
+      apply sum_le_sum
+      intro h hh
+      have hhK := (mem_range.mp hh).trans_le hj
+      have hK : (0 : ℝ) < K := by exact_mod_cast (show 0 < K by omega)
+      have hrK : (K : ℝ) ≤ (r : ℝ) * K := by exact_mod_cast Nat.le_mul_of_pos_left K hr
+      rw [show (1 - 1 / (r : ℝ)) / K * h = (h : ℝ) / K - (h : ℝ) / (r*K : ℝ) by
+        field_simp]
+      exact diagonal_integral_lower (by positivity)
+        (div_le_div_of_nonneg_left (by positivity) hK hrK)
+        ((div_lt_one hK).mpr (by exact_mod_cast hhK))
+
+end MR
+
+namespace MR
+open Finset Real
+
+/-- The gain in the logarithm of size divided by the multinomial coefficient
+when the initial targets are all K and the pages have size at least N/r^j. -/
+theorem diagonal_page_gain {r K j : ℕ} (i : Fin r) (hj : j ≤ K)
+    {N P : ℝ} (hN : 0 < N) (hP : N * ((r : ℝ)⁻¹)^j ≤ P) :
+    (1 - 1 / (r : ℝ)) * ((j : ℝ) * ((j : ℝ) - 1) / (2 * K)) ≤
+      log (P / multi (drop (fun _ : Fin r => K) i j)) -
+      log (N / multi (fun _ : Fin r => K)) := by
+  have hr : 0 < r := i.pos
+  let b : Fin r → ℕ := fun _ => K
+  have hm : mass b = r*K := by simp [mass, b]
+  have hd : 0 < (K.descFactorial j : ℝ) := by exact_mod_cast Nat.descFactorial_pos.mpr hj
+  have hf : 0 < ((r*K).descFactorial j : ℝ) := by
+    exact_mod_cast Nat.descFactorial_pos.mpr (hj.trans (Nat.le_mul_of_pos_left K hr))
+  have hb := multi_positive b
+  have hb' := multi_positive (drop b i j)
+  apply (diagonal_log_gain hr hj).trans
+  rw [le_sub_iff_add_le, ← log_mul (by positivity) (div_pos hN hb).ne']
+  apply log_le_log (by positivity)
+  rw [le_div_iff₀ hb', multi_drop b i j hj, hm]
+  change _ * (multi b * (K.descFactorial j : ℝ) / ((r*K).descFactorial j : ℝ)) ≤ P
+  apply le_trans _ hP
+  exact le_of_eq (by field_simp)
+
+end MR
+
+/-! ## Equivalence with the finite exact-clique definition in Section 1 -/
+namespace MR
+open Finset
+
+def FiniteForces (r k n : ℕ) : Prop :=
+  ∀ χ : Fin n → Fin n → Fin r, (∀ x y, χ x y = χ y x) →
+    ∃ (i : Fin r) (Q : Finset (Fin n)), Q.card = k ∧
+      ∀ x ∈ Q, ∀ y ∈ Q, x ≠ y → χ x y = i
+
+/-- Equivalence in both directions, including minimality. -/
+theorem forces_iff_finite {r k n : ℕ} (hr : 2 ≤ r) (hk : 1 ≤ k) :
+    Forces r k n ↔ FiniteForces r k n := by
+  constructor
+  · intro hf χ hs
+    let i₀ : Fin r := ⟨0, by omega⟩
+    let ψ : ℕ → ℕ → Fin r := fun x y =>
+      if hx : x < n then if hy : y < n then χ ⟨x,hx⟩ ⟨y,hy⟩ else i₀ else i₀
+    have hψ : SymmetricColour ψ := by
+      intro x y
+      by_cases hx : x < n <;> by_cases hy : y < n <;> simp [ψ, hx, hy, hs]
+    have he (x y : Fin n) : ψ x y = χ x y := by simp [ψ]
+    by_contra hno
+    apply hf ψ hψ
+    intro i Q hQ hm
+    change Q.card ≤ k - 1
+    by_contra hcard
+    obtain ⟨S, hS, hSk⟩ := exists_subset_card_eq (show k ≤ Q.card by omega)
+    have hsn : ∀ x ∈ S, x < n := fun _ hx => mem_range.mp (hQ (hS hx))
+    apply hno
+    refine ⟨i, S.attachFin hsn, (card_attachFin S hsn).trans hSk, ?_⟩
+    intro x hx y hy hxy
+    rw [← he]
+    exact hm _ (hS ((mem_attachFin hsn).mp hx)) _ (hS ((mem_attachFin hsn).mp hy))
+      (fun h => hxy (Fin.ext h))
+  · intro hf χ hs ha
+    obtain ⟨i,Q,hcard,hmono⟩ := hf (fun x y => χ x y) (fun x y => hs _ _)
+    let e : Fin n ↪ ℕ := ⟨Fin.val, Fin.val_injective⟩
+    have hQ : Q.map e ⊆ range n := by
+      intro x hx
+      obtain ⟨y,_,rfl⟩ := mem_map.mp hx
+      exact mem_range.mpr y.isLt
+    have hm : Mono χ i (Q.map e) := by
+      intro x hx y hy hxy
+      obtain ⟨a,ha',rfl⟩ := mem_map.mp hx
+      obtain ⟨b,hb',rfl⟩ := mem_map.mp hy
+      exact hmono a ha' b hb' (fun h => hxy (congrArg e h))
+    have hc : (Q.map e).card ≤ k - 1 := ha i _ hQ hm
+    rw [card_map, hcard] at hc
+    omega
+
+theorem ramsey_finite_spec {r k : ℕ} (hr : 2 ≤ r) (hk : 1 ≤ k) :
+    IsLeast {n : ℕ | FiniteForces r k n} (ramsey r k) := by
+  have he : {n : ℕ | FiniteForces r k n} = {n : ℕ | Forces r k n} :=
+    Set.ext fun _ => (forces_iff_finite hr hk).symm
+  rw [he]
+  exact ramsey_spec r k hr
+
+end MR
+
 /-! # Maximum -/
 section
-/-! The finite maximisation argument in Section 3. The height field is the
+/-! The finite maximisation argument in Section 4. The height field is the
 scaled page height fᵢ(Hᵢ), with the constant value 1 for a terminal colour.
 A terminal kernel is identically zero. -/
 noncomputable section
@@ -1173,7 +1358,6 @@ theorem restrict_mono [Nonempty X] [Nonempty S] (ι : S → X) :
   rw [sum_mul]
   exact sum_congr rfl fun s hs => by rw [Function.comp_apply, (mem_filter.mp hs).2]
 
-
 /-- Jensen for a finite law, including zero weights and exponent zero. -/
 theorem pow_expectation (P : Finset Y) {w g : Y → ℝ} (hw : ∀ y ∈ P, 0 ≤ w y)
     (h1 : ∑ y ∈ P, w y = 1) (hg : ∀ y ∈ P, 0 ≤ g y) (n : ℕ) :
@@ -1308,7 +1492,6 @@ theorem high_moment (ha : Indicator A) (hm : 2 ≤ m) (hF : 0 < F A P m) (x : X)
 
 end Minimum
 
-
 namespace Minimum
 variable [Nonempty X] (u : Minimum A P m)
 
@@ -1407,7 +1590,6 @@ theorem extension (ha : Indicator A) (hm : 2 ≤ m) (hF : 0 < F A P m)
 
 end Minimum
 
-
 /-- Homogeneous Jensen, in a form that is also valid at zero total mass. -/
 theorem homogeneous_jensen (P : Finset Y) {w g : Y → ℝ} (hw : ∀ y ∈ P, 0 ≤ w y)
     (hg : ∀ y ∈ P, 0 ≤ g y) (n : ℕ) :
@@ -1492,7 +1674,6 @@ theorem restriction (ha : Indicator A) (hm : 2 ≤ m) (hF : 0 < F A P m)
   exact mul_le_mul_of_nonneg_left (u.restriction_comparison ha hm hF ι v.law) hM
 
 end Minimum
-
 
 /-- Both moves use the same positive reference count, N p^t exp(-a). -/
 def height (q f : ℝ) := Real.log (f / q)
@@ -1682,7 +1863,6 @@ theorem restrict (u : PageModel d W b) (hf : Feasible d Q X)
       (div_le_div_of_nonneg_right (pageCount_mono hs hn) (u.qpos i).le))
   · simp only [u.formula, ite_eq_right hi, le_refl]
 
-
 theorem initial (hx : d.X₀.Nonempty) (hw : W.Nonempty) {p : Fin r → ℝ}
     (hp : ∀ i, d.t i ≤ b i → 0 < p i)
     (hd : ∀ i, d.t i ≤ b i → ∀ x ∈ d.X₀,
@@ -1768,7 +1948,6 @@ theorem local_estimates (hstep : u.Step)
     LocalEstimates d :=
   ⟨hsel, fun _ _ hf hu i _ hx _ hs hn hc => u.loss hstep hf hu hx hs hn
     (fun y hy => (hc y hy).2) i⟩
-
 
 /-- Specialisation of the finite maximum theorem to the actual page
 functional. The selection estimate on stable tuples and the scalar scale
@@ -2057,7 +2236,6 @@ theorem derivative (ha : 0 < a) (haw : a ≤ W) (h : ℝ) :
     rw [mul_comm t (slope _ _ _), div_mul_eq_mul_div, ← sq, sq_abs]
     exact hr
 
-
 theorem slope_lipschitz (h k : ℝ) (ha : 0 < a) (W : ℝ) :
     |slope a W k - slope a W h| ≤ |k-h| / a^2 := by
   unfold slope
@@ -2154,7 +2332,6 @@ theorem cap_lt_two (ha : 0 < a) (haw : a ≤ W) {s T t : ℝ}
     nlinarith
   linarith
 
-
 variable {α m t T z L : ℝ}
 
 /-- The two identities fixing the normalisation of the kernel. -/
@@ -2238,7 +2415,6 @@ theorem log_quadratic {x : ℝ} (hx : 0 ≤ x) : x - x^2/2 ≤ Real.log (1+x) :=
   simp [g] at he
   linarith
 
-
 theorem restriction_taylor (ha : 0 < a) (haw : a ≤ W) {δ : ℝ} (hk : h+δ ≤ k) :
     slope a W h * δ - δ^2/(2*a^2) ≤ f a W k - f a W h := by
   have hb := (abs_le.mp (taylor ha haw h (h+δ))).1
@@ -2310,7 +2486,6 @@ theorem joint_sum {ι : Type*} (I J : Finset ι) (hJ : J ⊆ I)
       ((sum_le_sum_of_subset_of_nonneg hJ (fun i hi _ =>
         (sub_nonneg.mpr (hmono i hi)).trans
           (increment (ha i hi) (haw i hi) (hmono i hi)))).trans hcost)
-
 
 /-- The polynomial size conditions used in both Taylor estimates.
 The elementary estimates already work with K ≥ r^230. -/
@@ -2470,7 +2645,7 @@ end
 
 /-! # Lengths -/
 section
-/-! The spine-length and falling-factorial estimates of Section 3. -/
+/-! The spine-length and falling-factorial estimates of Section 4. -/
 noncomputable section
 namespace MR.Lengths
 
@@ -2773,7 +2948,7 @@ theorem profile_class {r : ℕ} {W : Finset ℕ} (hw : W.Nonempty)
       simpa using sum_le_card_nsmul S (fun y => (fiber y).card) (fiber g).card hm
     _ ≤ _ := Nat.mul_le_mul_right _ (by rwa [show 23*r = 22*r+r by omega])
 
-/-- Apply the profile count to the actual upward-rounded deficits of Section 3. -/
+/-- Apply the profile count to the actual upward-rounded deficits of Section 4. -/
 theorem rounded_class {r : ℕ} {W : Finset ℕ} (hw : W.Nonempty)
     {b : Fin r → ℝ} {D : ℕ → Fin r → ℝ} {N B u ρ : ℝ}
     (hN : 0 < N) (hB : 0 ≤ B) (hu : 0 < u) (hρ : 0 ≤ ρ)
@@ -2809,7 +2984,7 @@ end
 
 /-! # Profile -/
 section
-/-! The degree profile and active-colour parameters of Section 3. -/
+/-! The degree profile and active-colour parameters of Section 4. -/
 
 noncomputable section
 namespace MR.Profile
@@ -2863,7 +3038,6 @@ theorem degree_deficit (hn : NoBook χ W b η) (hb : 0 < b i)
   field_simp
   rw [lt_div_iff₀ hB] at ht
   linarith
-
 
 /-- A nonempty common rounded class in the original vertex set. -/
 structure Data (χ : ℕ → ℕ → Fin r) (W : Finset ℕ) (b : Fin r → ℕ) (η : ℝ) where
@@ -2970,7 +3144,6 @@ theorem sum_t : ∑ i, (D.t i : ℝ) ≤ 5 * rho r η * mass b := by
   exact total_length_five D.fraction (fun i => add_nonneg (D.hpos i).le (D.margin_pos i).le)
     D.sum_h D.sum_margin (D.rounding.trans_eq D.rup) D.rup.le D.large
 
-
 theorem active (hi : D.t i ≤ b i) :
     D.h i + margin b η i ≤ (b i : ℝ) / 2 ∧
     2 * stepSize b η ≤ (D.t i : ℝ) - 1 := by
@@ -3066,7 +3239,6 @@ theorem charge_margin (hi : D.t i ≤ b i) :
   rw [div_mul_eq_mul_div (η * b i) (r : ℝ) (4 + log ((mass b : ℝ)/b i))] at h
   exact h.trans (le_add_of_nonneg_right D.upos.le)
 
-
 /-- All lengths, including zero, are bounded by the same page budget. -/
 theorem target_bound (hi : D.t i ≤ b i) {j : ℕ} (hj : j ≤ D.t i) :
     target W b η i j ≤ D.q i * D.M i ^ (D.t i - j) := by
@@ -3108,7 +3280,6 @@ theorem height_upper (i : Fin r) (A : Finset ℕ) (hi : D.t i ≤ b i) (hs : A �
   · simpa only [log_pow] using Real.log_le_log h hh
 
 end Data
-
 
 /-- Elementary size conditions implied by the hypotheses of the book step.
 Only a cubic lower bound on K is needed here. -/
@@ -3167,7 +3338,6 @@ theorem exists_of_counterexample (hw : W.Nonempty) (ha : Avoid χ W b)
   · apply le_trans ((div_le_one hW).mpr hBN)
     rw [stepSize, ← mul_div_assoc, le_div_iff₀ (by positivity : (0:ℝ) < 20*r)]
     nlinarith [mul_le_mul_of_nonneg_right hR hr.le]
-
 
 namespace Data
 variable (D : Data χ W b η)
@@ -3236,7 +3406,6 @@ theorem order {m : ℕ} {H : ℝ} (hi : D.t i ≤ b i) (hK : b i ≤ K)
   · exact (le_mul_of_one_le_left (by positivity) (by linarith : 1 ≤ 12 * log (r:ℝ))).trans ha
   · apply le_of_mul_le_mul_left _ (by linarith : 0 < 4 * log (r:ℝ))
     linarith
-
 
 /-- The logarithmic reserve covers every prescribed extension after the
 initial pigeonhole loss. The relation 100 T η = r is the paper's choice. -/
@@ -3769,7 +3938,6 @@ theorem product_lower (hv : ∀ y ∈ Y, 0 ≤ ν y) (hv1 : ∑ y ∈ Y, ν y = 
   rw [E_sub, E_sub, E_sub, E_add, E_const hv1, hmf, hmg] at h
   linarith
 
-
 /-- A high moment gives a one-sided second moment, by Bernoulli's inequality. -/
 theorem pointwise_positive {x U : ℝ} {m n : ℕ} (hx : 0 ≤ x) (hu : 1 ≤ U)
     (hn : 0 < n) (hnm : 2 * n ≤ m) :
@@ -3811,43 +3979,52 @@ theorem positive_second {U : ℝ} {m n : ℕ} (hv : ∀ y ∈ Y, 0 ≤ ν y)
   rw [E_add, E_const hv1, E_mul] at ht
   nlinarith [mul_le_mul_of_nonneg_left hb (by positivity : 0 ≤ 2*(U/n)^2)]
 
-
-/-- Replacing the tail integral by a sum on unit intervals costs one unit. -/
-theorem count_slices (D : ℝ) (M : ℕ) (hd : D ≤ M) :
-    D ≤ ∑ k ∈ range M, if (k : ℝ) ≤ D then (1 : ℝ) else 0 := by
-  induction M with
-  | zero => simpa using hd
-  | succ M ih =>
-    by_cases h : D ≤ M
-    · rw [sum_range_succ]
-      exact (ih h).trans (le_add_of_nonneg_right (by split <;> norm_num))
-    · have he : (∑ k ∈ range (M+1), if (k : ℝ) ≤ D then (1 : ℝ) else 0) =
-          ∑ _k ∈ range (M+1), (1 : ℝ) := by
-        apply sum_congr rfl
-        intro k hk
-        have hk' : (k : ℝ) ≤ M := by exact_mod_cast Nat.le_of_lt_succ (mem_range.mp hk)
-        rw [ite_eq_left (by linarith : (k : ℝ) ≤ D)]
-      rw [he]
-      simpa using hd
-
-theorem geometric_mean {D : ι → ℝ}
-    (ht : ∀ k : ℕ, ((A.filter fun x => (k : ℝ) ≤ D x).card : ℝ) ≤
-      A.card * (1/2 : ℝ)^k) : ∑ x ∈ A, D x ≤ A.card * (2 : ℝ) := by
-  let M := ∑ x ∈ A, ⌈D x⌉₊
-  have hM (x) (hx : x ∈ A) : D x ≤ M := Nat.ceil_le.mp
-    (single_le_sum (f := fun x => ⌈D x⌉₊) (fun _ _ => Nat.zero_le _) hx)
-  have hgeom : ∑ k ∈ range M, (1/2 : ℝ)^k ≤ 2 := by
-    rw [geom_sum_eq (by norm_num : (1/2 : ℝ) ≠ 1)]
-    apply (div_le_iff_of_neg (by norm_num : (1/2 : ℝ)-1 < 0)).mpr
-    linarith [pow_nonneg (by norm_num : (0 : ℝ) ≤ 1/2) M]
-  calc
-    _ ≤ ∑ x ∈ A, ∑ k ∈ range M, if (k : ℝ) ≤ D x then (1 : ℝ) else 0 :=
-      sum_le_sum fun x hx => count_slices _ _ (hM x hx)
-    _ = ∑ k ∈ range M, ((A.filter fun x => (k : ℝ) ≤ D x).card : ℝ) := by
-      rw [sum_comm]
-      simp only [sum_boole]
-    _ ≤ ∑ k ∈ range M, A.card * (1/2 : ℝ)^k := sum_le_sum fun k _ => ht k
-    _ ≤ _ := by rw [← mul_sum]; gcongr
+/-- The finite layer-cake estimate. Subtract the least positive level m.
+The remaining tail has prefactor C exp(-m), leaving C (1-exp(-m))
+to pay for m times the number of entries. -/
+private theorem layer_sum (S : Finset ι) (D : ι → ℝ) {C : ℝ}
+    (hC : 0 ≤ C) (hp : ∀ x ∈ S, 0 < D x)
+    (htail : ∀ z : ℝ, 0 < z →
+      ((S.filter fun x => z ≤ D x).card : ℝ) ≤ C * exp (-z)) :
+    ∑ x ∈ S, D x ≤ C := by
+  induction S using Finset.strongInductionOn generalizing D C with
+  | _ S ih =>
+    rcases S.eq_empty_or_nonempty with h | hs
+    · simpa [h] using hC
+    obtain ⟨a, ha, hmin⟩ := S.exists_min_image D hs
+    let m := D a
+    have hm : 0 < m := hp a ha
+    have hmass := htail m hm
+    rw [filter_true_of_mem (fun x hx => hmin x hx)] at hmass
+    let R := S.filter fun x => m < D x
+    have hR : R ⊂ S := filter_ssubset.mpr ⟨a, ha, lt_irrefl m⟩
+    have hcond : ∀ z : ℝ, 0 < z →
+        ((R.filter fun x => z ≤ D x - m).card : ℝ) ≤
+          C * exp (-m) * exp (-z) := by
+      intro z hz
+      have hset : R.filter (fun x => z ≤ D x - m) = S.filter (fun x => m + z ≤ D x) := by
+        unfold R
+        rw [filter_filter]
+        apply filter_congr
+        intro x _
+        constructor
+        · rintro ⟨_, h⟩
+          linarith
+        · intro h
+          constructor <;> linarith
+      rw [hset, mul_assoc, ← exp_add, ← neg_add]
+      exact htail (m + z) (by positivity)
+    have hright := ih R hR (fun x => D x - m) (mul_nonneg hC (exp_nonneg _))
+      (fun x hx => sub_pos.mpr (mem_filter.mp hx).2) hcond
+    have hsum : ∑ x ∈ R, (D x - m) = ∑ x ∈ S, (D x - m) := by
+      apply sum_filter_of_ne
+      intro x hx hne
+      exact lt_of_le_of_ne (hmin x hx) (Ne.symm (sub_ne_zero.mp hne))
+    rw [hsum, sum_sub_distrib, sum_const, nsmul_eq_mul] at hright
+    have hleft := mul_le_mul_of_nonneg_right hmass hm.le
+    have haux := mul_le_mul_of_nonneg_left (add_one_le_exp m) (mul_nonneg hC (exp_nonneg (-m)))
+    rw [mul_assoc C _ (exp m), ← exp_add, neg_add_cancel, exp_zero, mul_one] at haux
+    linarith only [hright, hleft, haux]
 
 def avg (A : Finset ι) (F : ι → ℝ) := (∑ x ∈ A, F x) / A.card
 
@@ -3856,37 +4033,36 @@ theorem conditional_average {a L : ℝ} {F : ι → ℝ}
     (hsize : (X.card : ℝ) * exp (-a) ≤ A.card)
     (ht : ∀ z : ℝ, 0 ≤ z →
       ((X.filter fun x => 1 + z ≤ F x).card : ℝ) ≤ X.card * exp (-L * z)) :
-    avg A F ≤ 1 + (a+2)/L := by
+    avg A F ≤ 1 + (a+1)/L := by
   let D := fun x => L * (F x - 1) - a
-  have hD : ∑ x ∈ A, D x ≤ A.card * (2 : ℝ) := by
-    apply geometric_mean
-    intro k
-    have hs : (A.filter fun x => (k : ℝ) ≤ D x) ⊆
-        X.filter fun x => 1 + (a+k)/L ≤ F x := by
+  have hD : ∑ x ∈ A, D x ≤ (A.card : ℝ) := by
+    refine le_trans (b := ∑ x ∈ A with 0 < D x, D x) ?_ ?_
+    · rw [sum_filter]
+      exact sum_le_sum fun x _ => by split <;> simp_all only [le_refl, not_lt]
+    apply layer_sum _ _ (by positivity) (fun _ hx => (mem_filter.mp hx).2)
+    intro z hz
+    have hs : ((A.filter fun x => 0 < D x).filter fun x => z ≤ D x) ⊆
+        X.filter fun x => 1 + (a+z)/L ≤ F x := by
       intro x hx
       obtain ⟨hx, hk⟩ := mem_filter.mp hx
-      refine mem_filter.mpr ⟨hAX hx, ?_⟩
+      refine mem_filter.mpr ⟨hAX (mem_filter.mp hx).1, ?_⟩
       rw [add_comm, ← le_sub_iff_add_le, div_le_iff₀ hL]
       dsimp [D] at hk
       linarith
-    have he : exp (-1) ≤ 1/2 := by
-      rw [exp_neg, ← one_div]
-      exact one_div_le_one_div_of_le (by norm_num) (by linarith [add_one_le_exp 1])
     calc
-      _ ≤ ((X.filter fun x => 1 + (a+k)/L ≤ F x).card : ℝ) := by exact_mod_cast card_le_card hs
-      _ ≤ X.card * exp (-L * ((a+k)/L)) := ht _ (by positivity)
-      _ = X.card * exp (-a) * exp (-1)^k := by
-        rw [← exp_natCast_mul, mul_assoc, ← exp_add]
+      _ ≤ ((X.filter fun x => 1 + (a+z)/L ≤ F x).card : ℝ) := by exact_mod_cast card_le_card hs
+      _ ≤ X.card * exp (-L * ((a+z)/L)) := ht _ (by positivity)
+      _ = X.card * exp (-a) * exp (-z) := by
+        rw [mul_assoc, ← exp_add]
         congr 2
         field_simp
         ring
-      _ ≤ A.card * (1/2 : ℝ)^k := by gcongr
+      _ ≤ A.card * exp (-z) := mul_le_mul_of_nonneg_right hsize (exp_nonneg _)
   simp only [D, sum_sub_distrib, ← mul_sum, sum_const, nsmul_eq_mul, mul_one] at hD
   have hAc : (0 : ℝ) < A.card := by exact_mod_cast hA.card_pos
   rw [avg, div_le_iff₀ hAc]
   field_simp
   linarith
-
 
 variable {m n : ℕ} {a L α : ℝ} {C : ι → β → ℝ}
 
@@ -3924,10 +4100,10 @@ theorem G_mean (hC : ∀ x ∈ X, E Y ν (C x) = 1)
   rw [he]
   simp [hAc.ne']
 
-theorem moment_bound (hm : 2 ≤ m) (ha : 0 ≤ a) (hL : 0 < L)
+theorem moment_bound_sharp (hm : 2 ≤ m) (ha : 0 ≤ a) (hL : 0 < L)
     (hC : ∀ x ∈ X, ∀ y ∈ Y, 0 ≤ C x y) (ht : DualTail X Y ν C m L)
     (hA : A.Nonempty) (hAX : A ⊆ X) (hsize : (X.card : ℝ) * exp (-a) ≤ A.card) :
-    E Y ν (fun y => G A C y ^ m) ≤ (1 + (a+2)/L)^m := by
+    E Y ν (fun y => G A C y ^ m) ≤ (1 + (a+1)/L)^m := by
   by_contra! h
   let S := E Y ν (fun y => G A C y ^ m)
   have hs : 0 < S := lt_trans (by positivity) h
@@ -3963,8 +4139,15 @@ theorem moment_bound (hm : 2 ≤ m) (ha : 0 ≤ a) (hL : 0 < L)
         rw [← mul_assoc U, mul_div_cancel₀ _ hu.ne']
       _ = U := by rw [E_mul, h1, mul_one]
   rw [h2] at hb
-  exact h.not_ge (huS ▸ pow_le_pow_left₀ hu.le hb m : S ≤ (1 + (a+2)/L)^m)
+  exact h.not_ge (huS ▸ pow_le_pow_left₀ hu.le hb m : S ≤ (1 + (a+1)/L)^m)
 
+theorem moment_bound (hm : 2 ≤ m) (ha : 0 ≤ a) (hL : 0 < L)
+    (hC : ∀ x ∈ X, ∀ y ∈ Y, 0 ≤ C x y) (ht : DualTail X Y ν C m L)
+    (hA : A.Nonempty) (hAX : A ⊆ X) (hsize : (X.card : ℝ) * exp (-a) ≤ A.card) :
+    E Y ν (fun y => G A C y ^ m) ≤ (1 + (a+2)/L)^m := by
+  refine (moment_bound_sharp hm ha hL hC ht hA hAX hsize).trans ?_
+  apply pow_le_pow_left₀ (by positivity)
+  exact add_le_add_right (div_le_div_of_nonneg_right (by linarith) hL.le) _
 
 def kernel (Y : Finset β) (ν : β → ℝ) (C : ι → β → ℝ) (α : ℝ) (x z : ι) :=
   (E Y ν (fun y => C x y * C z y) - 1) / α
@@ -4010,7 +4193,6 @@ theorem conditional_rectangle (hm : 2 ≤ m) (ha : 0 ≤ a) (hL : 0 < L)
     (G_mean hC1 hA hAX) (G_mean hC1 hB hBX) (hp A hA hAX hsa) (hp B hB hBX hsb)
   rw [rectangle_identity hA hB]
   exact div_le_div_of_nonneg_right (by linarith) hα.le
-
 
 section Scales
 
@@ -4076,7 +4258,6 @@ theorem scale_final (hr : 100 ≤ r) (ht : r^5 ≤ t)
   apply le_trans _ (mul_le_mul_of_nonneg_left hα (by norm_num : (0:ℝ) ≤ 1/100000))
   field_simp
   linarith
-
 
 /-- The numerical rectangle conclusion of §3 with the paper's exponents. -/
 theorem large_rectangle (hr : 100 ≤ r) (hK : r^1000 ≤ K)
@@ -4169,7 +4350,6 @@ def RestrictionBound (X : Finset ι) (Y : Finset β) (ν : β → ℝ) (C : ι �
     (m : ℕ) : Prop :=
   ∀ A ⊆ X, A.Nonempty → ∃ μ : ι → ℝ, (∀ x ∈ A, 0 ≤ μ x) ∧
     (∑ x ∈ A, μ x = 1) ∧ E Y ν (fun y => mix A μ C y ^ m) ≤ (X.card : ℝ) / A.card
-
 
 variable {r K : ℝ}
 
@@ -4469,7 +4649,7 @@ private theorem joint_clipped [DecidableEq ι] (S : Finset Ω) (w : Ω → ℝ)
   exact h.trans (exp_charge hr hl J.card)
 
 /-- The joint moment is bounded with exactly the cut-off and constants of
-Section 3. The hypotheses only require thresholds in the stated interval. -/
+Section 4. The hypotheses only require thresholds in the stated interval. -/
 theorem joint_kernel_moment [DecidableEq ι] (S : Finset Ω) (w : Ω → ℝ)
     (Z : ι → Ω → ℝ) (J : Finset ι) {r l T : ℝ} (hr : 1 ≤ r) (hl : 1 ≤ l)
     (ht : 0 ≤ T) (hw : ∀ x ∈ S, 0 ≤ w x)
@@ -4584,7 +4764,7 @@ theorem absolute_kernel_moment (S : Finset Ω) (w Z : Ω → ℝ) {C a β : ℝ}
         exact le_add_of_nonneg_right (exp_nonneg _)
     _ ≤ 4 := by linarith only [hsign, hp]
 
-/-- The kernel normalisation of Lemma 3.1 gives the required marginal bound. -/
+/-- The kernel normalisation of Lemma 4.1 gives the required marginal bound. -/
 theorem marginal (S : Finset Ω) (w Z : Ω → ℝ) {r : ℝ} (hr : 2 ≤ r)
     (hw : ∀ x ∈ S, 0 ≤ w x) (hprob : ∑ x ∈ S, w x = 1)
     (htail : ∀ z : ℝ, 0 ≤ z →
@@ -5244,7 +5424,6 @@ theorem mixture (hm : 2 ≤ m) (hp : 0 < Page.F (incidence χ i X) P m)
 
 end Mixture
 
-
 open Model Model.Params
 variable {p : Params r} {Q : Spines r} {K : ℕ} {lam : ℝ}
 
@@ -5259,7 +5438,6 @@ structure Comparison (p : Params r) (lam : ℝ) where
   envelope : ∀ i, p.t i ≤ p.b i → ∀ A ⊆ p.X₀, Mono p.χ i A →
     A.card ≤ p.t i →
     ((common p.χ p.W i A).card : ℝ) ≤ p.q i * M i ^ (p.t i - A.card)
-
 
 /-- The row count uses the page set of the enlarged spine. Taking a
 restriction alone does not alter this page set. -/
@@ -5336,7 +5514,6 @@ theorem height_restriction (hc : Comparison p lam) (hf : Feasible p.data Q X)
     (remaining hu i) (F_pos hf hi) (p.qpos i hi) (α_pos hf hi) hz
     (one_pos.trans_le (hc.Mlo i hi)) x₀ ι hker (row_bound hc hf hi x₀)
 
-
 /-- All local data for an active colour come from the minimizer on X and
 the same family of heights on its subsets. -/
 theorem activeData (hn : p.Numerics (K : ℝ)) (hc : Comparison p lam)
@@ -5402,8 +5579,6 @@ theorem localData (hn : p.Numerics (K : ℝ)) (hc : Comparison p lam)
   by_cases hi : p.t i ≤ p.b i
   · exact Or.inr (activeData hn hc hf hu hi)
   · exact Or.inl (fun x _ y _ => kernel_zero hi Q X x y)
-
-
 
 end MR.Stability
 end
@@ -5475,7 +5650,7 @@ noncomputable section
 namespace MR
 open Real Finset Maximum
 
-/-- Proposition 2.1 under the fixed-parameter version of Proposition 2.2.
+/-- Proposition 2.1 under the fixed-parameter version of Proposition 3.1.
 The construction of the profile, scale, minimizing laws, kernels and
 restrictions all takes place inside this proof and its dependencies. -/
 theorem book_of_selection {r K : ℕ} {lam : ℝ} (hl : 1 ≤ lam) (hr : (100:ℝ) ≤ r)
@@ -5535,7 +5710,7 @@ end
 
 /-! # Consequences -/
 section
-/-! ## Two other formulations in the introduction -/
+/-! ## Power form of the bound and a growth-rate consequence -/
 noncomputable section
 namespace MR
 open Real Filter
@@ -5585,7 +5760,7 @@ section
 /-!
 # Products of conditional cumulants
 
-This file proves the finite algebraic and analytic transfer in Section 4.
+This file proves the finite algebraic and analytic transfer in Section 3.
 The partition regularity estimate enters explicitly through the counting
 inequality on a whole family of lists. All the averages are finite sums.
 -/
@@ -7366,7 +7541,6 @@ theorem cosine_estimate {s : Finset Ω} {w u : Ω → ℝ} {n : ℕ}
   simpa only [phi, Complex.sub_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
     zero_mul, sub_zero, Complex.re_sum, Complex.exp_ofReal_mul_I_re, Real.cos_neg] using h
 
-
 /-- Concrete powers used in the large-r cube. The relation R⁵ = r avoids
 fractional-power notation and has the unique positive solution r^(1/5). -/
 lemma parameter_bounds {R lam : ℝ} {r : ℕ} (hR : 1000000 ≤ R)
@@ -7939,7 +8113,7 @@ lemma subset_weights (A : Finset ι) (a : ℝ) :
   simp only [prod_const] at h
   simp [h]
 
-/-- Section 4 compares the integrals on all coordinate subsets at once.
+/-- Section 3 compares the integrals on all coordinate subsets at once.
 Strong induction on the size of the subset bounds the truncation error
 relative to its Gaussian mass, starting with the empty set. -/
 theorem relative_error (U : Finset ι) (D F G : Finset ι → ℝ) {b p ε γ : ℝ}
@@ -8507,7 +8681,6 @@ theorem selection_from_fourier
       (hint U hU) (hout U hU) (hin U hU)
 
 end Joint
-
 
 end MR.Fourier
 end
@@ -10701,7 +10874,6 @@ theorem cumulants_from_partition {K : Type*} [Fintype K] {r D : ℕ}
 
 end Constants
 
-
 end MR.Spectral
 end
 end
@@ -10885,7 +11057,6 @@ theorem local_energy (hr : 100 ≤ r) (hD : 1 ≤ D) (hDr : D ≤ r^4)
     _ ≤ _ := by
       rw [← pow_mul, ← pow_mul, ← pow_succ']
       exact pow_le_pow_right₀ hQ1 (by omega)
-
 
 end MR.Truncation
 end
@@ -11134,7 +11305,6 @@ theorem order_slack (hr : (100 : ℝ) ≤ r) (hl : 1 ≤ lam)
   have hh := mul_le_mul_of_nonneg_right h5 (by positivity : (0:ℝ) ≤ (r:ℝ)^5)
   linarith
 
-
 /-- Beyond the truncation we can pay for the whole polynomial directly
 with one marginal exponential. This avoids Cauchy-Schwarz on the bad set. -/
 theorem tail_power {R U : ℝ} {n : ℕ} (hr : 100 ≤ R) (hu : R^100 ≤ U)
@@ -11218,7 +11388,6 @@ theorem positive_tail_or_clip {T : ℝ} {n : ℕ}
         (single_le_sum (f := fun i => exp (|z i|/(r:ℝ)^34))
           (fun _ _ => (exp_pos _).le) (mem_univ k)) (by positivity)))
 
-
 theorem positive_unconditional {n : ℕ} (hw : Law w) (H : Hypotheses K lam w Z)
     (hr : (100:ℝ) ≤ r) (hl : 1 ≤ lam) (ht : lam * r ≤ (r:ℝ)^2)
     (hJ : J.card = 1 ∨ J = univ) (hn : (n:ℝ) ≤ (r:ℝ)^10) :
@@ -11264,7 +11433,7 @@ theorem factorial_payment {c : ℝ} (hc : 1 ≤ c) (j : ℕ) :
   linarith [mul_le_mul_of_nonneg_right hf (by linarith : 0 ≤ c),
     one_le_mul_of_one_le_of_one_le hc hjf]
 
-/-- Section 4, even moments before conditioning. Only the singleton or
+/-- Section 3, even moments before conditioning. Only the singleton or
 full-set exponential estimate and the unconditional Gram law are used. -/
 theorem even_moment (hw : Law w) (H : Hypotheses K lam w Z)
     (hr : (100:ℝ) ≤ r) (hl : 1 ≤ lam) (ht : lam * r ≤ (r:ℝ)^2)
@@ -11290,7 +11459,6 @@ theorem even_moment (hw : Law w) (H : Hypotheses K lam w Z)
   refine (le_add_of_nonneg_right hodd).trans (h.trans ?_)
   exact add_le_add le_rfl (mul_le_mul_of_nonneg_left
     (positive_unconditional hw H hr hl ht hJ hn) (by norm_num))
-
 
 theorem shifted_power {x a : ℝ} {n : ℕ} (hx : 0 ≤ x) (ha : 0 ≤ a) (hn : 0 < n) :
     (x / (a+n))^n ≤ a / (a+n) + ((n:ℝ)/(a+n)) * (exp (-a) * exp x) := by
@@ -11351,7 +11519,6 @@ theorem marginal_power (hw : Law w) (H : Hypotheses K lam w Z)
   rw [show (6:ℝ) = ((6:ℕ):ℝ) by norm_num, exp_natCast_mul, exp_log hr0]
   exact H.marginal i
 
-
 theorem marginal_large (hw : Law w) (H : Hypotheses K lam w Z)
     (hr : (100:ℝ) ≤ r) (hl : 1 ≤ lam) (ht : lam * r ≤ (r:ℝ)^2)
     (i : Fin r) {n : ℕ} (hn : 0 < n) (hd : n ≤ 2*⌈4 * L r lam⌉₊ + 2) :
@@ -11404,7 +11571,6 @@ theorem monomial_second (hw : Law w) (H : Hypotheses K lam w Z)
       rw [sum_const, card_univ, nsmul_eq_mul, inv_mul_cancel_left₀ hd0.ne', ← pow_mul]
       congr 1
       omega
-
 
 /-- Restriction to a cell of mass at least exp(-Q) increases a pair
 expectation of a nonnegative function by at most exp(2Q). -/
@@ -11560,7 +11726,6 @@ theorem Guard.step (h : Guard w f H n ε) (he : 0 ≤ ε)
     _ = ∑ I, c q I * (-ε) := by rw [← sum_mul]; ring
     _ ≤ _ := sum_le_sum fun I _ => mul_le_mul_of_nonneg_left (h' I) (hc q I)
 
-
 structure Recurrence (D : ℕ) (T : ℝ) (c : ∀ j : ℕ, (Fin j → Fin r) → ℝ)
     (f : ∀ j : ℕ, (Fin j → Fin r) → A → A → ℝ) (R : ℕ → A → A → ℝ) : Prop where
   Tnonneg : 0 ≤ T
@@ -11640,7 +11805,6 @@ theorem all_lower (rec : Recurrence D T c f R) (hD : n ≤ D)
     apply le_of_mul_le_mul_left _ hpos
     linarith only [hb]
 
-
 theorem distinguished_step (rec : Recurrence D T c f R) (hD : n ≤ D)
     (h : Guard w f H n ε) (he : 0 ≤ ε) (hd : 0 < d) (hdn : d ≤ n) :
     d * (pair w (fun a b => H a b * term c f d a b * R (n-d) a b) +
@@ -11687,7 +11851,6 @@ theorem equal_lower (rec : Recurrence D T c f R) {ℓ : ℕ} (hd : 0 < d)
     have hf : (0:ℝ) < ℓ.factorial := by exact_mod_cast Nat.factorial_pos ℓ
     simp only [hid, Nat.factorial_succ, Nat.cast_mul]
     field_simp
-
 
 theorem error_budget {ℓ : ℕ} (hr : 2 ≤ r) (hD : 1 ≤ D) (hord : ℓ*d ≤ D)
     (hT : 0 ≤ T) (ht : T ≤ (r:ℝ)^2)
@@ -12476,7 +12639,7 @@ section
 Inside one cell, divide every subcell by a single offending indicator.
 The new residual is orthogonal to functions on the old subcells, so its
 tensor square detects an energy gain. The resulting local partitions
-are used for all large partner cells in the proof of Lemma 4.1.
+are used for all large partner cells in the proof of Lemma 3.2.
 -/
 
 noncomputable section
@@ -12589,7 +12752,6 @@ theorem residual_tensor (S : Finset X) (B : I → I → ℝ) :
   refine Eq.trans ?_ he
   exact sum_congr rfl fun y _ => by ring
 
-
 def error (w : X → ℝ) (F : X → X → ℝ) (c : X → I) (B : I → I → ℝ) :=
   energy w (fun x y => F x y - B (c x) (c y))
 
@@ -12676,7 +12838,6 @@ theorem local_partition {F : X → X → ℝ} {δ : ℝ} (hδ : 0 ≤ δ) (n : �
   obtain ⟨J, hJ, c', hc, hg, _⟩ := split_until_good hw h1 _ hδ n _ he
   exact ⟨J, hJ, c', by simpa using hc, hg⟩
 
-
 omit hw h1
 
 /-- Number of splits sufficient for a large cell. -/
@@ -12727,7 +12888,6 @@ theorem growth {Q D N : ℕ} (hq : 10000 ≤ (Q:ℝ)) (hd : 1 ≤ D)
   apply exp_le_exp.mpr
   push_cast
   linarith
-
 
 def cross (F : X → X → ℝ) (a b : X → ℝ) := ∑ x, ∑ y, a x * b y * F x y
 
@@ -12837,7 +12997,6 @@ theorem replace_pair {J : Type} {F : X → X → ℝ}
   rw [cross_symm hf, cross_symm hf (fun x => v x * average v d (bit T) (d x))] at hr
   exact (abs_sub_le _ _ _).trans ((add_le_add hl hr).trans (by linarith))
 
-
 section Corrections
 variable {J : Type} {u v : X → ℝ} {F : X → X → ℝ}
 
@@ -12892,7 +13051,6 @@ theorem correction (hu : ∀ x, 0 ≤ u x) (h1 : ∑ x, u x = 1)
   simp only [sum_add_distrib, sum_sub_distrib, ← mul_sum, h1, h2, mul_one] at he
   exact he
 end Corrections
-
 
 section LocalSteps
 variable {u v : X → ℝ} {F : X → X → ℝ}
@@ -12967,7 +13125,6 @@ theorem small_step (hw : ∀ x, 0 ≤ w x) (h1 : ∑ x, w x = 1) (hv : ∀ x, 0 
 
 end LocalSteps
 
-
 open Selection Cells
 
 /-- Disintegrate a test with the two cell labels retained as arguments. -/
@@ -13016,7 +13173,6 @@ theorem local_split {F : X → X → ℝ} {Q D : ℕ} {ε : ℝ}
   exact ⟨Unit, inferInstance, fun _ => (), by simp [Nat.one_le_iff_ne_zero],
     fun h' => False.elim (h h')⟩
 
-
 def penalty (w : X → ℝ) (c : X → I) (Q : ℕ) (a : I × I) :=
   if exp (-(Q:ℝ)) ≤ weight w c a.1 ∧ exp (-(Q:ℝ)) ≤ weight w c a.2
     then (0:ℝ) else 10*(Q:ℝ)^2
@@ -13055,7 +13211,6 @@ theorem pair_step {F : X → X → ℝ} {Q D : ℕ} {ε : ℝ}
     have hh := small_step (F := F) hu.1 hu.2 hv.1 hv.2 S T
       (by positivity : 0 < 10*(Q:ℝ)^2)
     linarith only [mul_le_mul_of_nonneg_left hh hε.le, sq_nonneg ε]
-
 
 /-- Average the block estimates with their actual pair masses. -/
 theorem combine {A : Type} [Fintype A] {v G E G' δ p : A → ℝ}
@@ -13122,7 +13277,6 @@ theorem improve {F : X → X → ℝ} {Q D : ℕ} {ε : ℝ}
     decompose c hw (fun i j x y => (F x y-C i j (d i x) (d j y))^2)
   rwa [hL,hR] at hsum
 
-
 section Iteration
 variable {L : Type} [Fintype L] {F : L → X → X → ℝ} {D Q : ℕ} {ε : ℝ}
 
@@ -13184,7 +13338,6 @@ theorem iterate (hw : Law w) (hd : 1 ≤ D) (hf : ∀ j, positive (F j)) (n : �
     · rw [Nat.cast_succ] at ht
       linarith
 
-
 /-- The refinement loop starts at one cell, with all approximants zero. -/
 theorem partition_cost {r : ℕ} {lam : ℝ} (hr : 100 ≤ r) (hd : 1 ≤ D)
     (hD : (D:ℝ) ≤ 4001*lam^2*(r:ℝ)^3) (hw : Law w)
@@ -13225,7 +13378,6 @@ theorem partition_cost {r : ℕ} {lam : ℝ} (hr : 100 ≤ r) (hd : 1 ≤ D)
   exact ⟨J,hJ,d,hc.trans (exp_le_exp.mpr (div_le_div_of_nonneg_right hs (by norm_num))),hg⟩
 
 end Iteration
-
 
 /-- Identify the residual correlation on two sets with the cut test
 under the two conditional probability measures. -/
@@ -13336,12 +13488,291 @@ theorem partition_estimate : PartitionEstimate := by
 
 end MR.Sufficient
 
-/-- Proposition 2.2 on all finite laws. -/
-theorem MR.selection_theorem : MR.Selection.AsymptoticStatement :=
-  MR.Sufficient.selection MR.Sufficient.partition_estimate
+end
+end
 
+/-! ## Finite Gram coordinates and equation (3.1) -/
+noncomputable section
+namespace MR.Selection
+open Finset
+open scoped Classical
+
+variable {Ω : Type} [Fintype Ω] {r : ℕ} {Z : Fin r → Ω → Ω → ℝ}
+
+/-- Each image spans a finite-dimensional subspace even if the ambient
+real inner product spaces are infinite-dimensional and vary with the colour. -/
+theorem gram_of_inner (E : Fin r → Type*) [∀ i, NormedAddCommGroup (E i)]
+    [∀ i, InnerProductSpace ℝ (E i)] (V : ∀ i, Ω → E i)
+    (hZ : ∀ i x y, Z i x y = inner ℝ (V i x) (V i y)) : Gram Z := by
+  intro i
+  let S := Submodule.span ℝ (Set.range (V i))
+  let : FiniteDimensional ℝ S :=
+    FiniteDimensional.span_of_finite ℝ (Set.finite_range (V i))
+  let v (x : Ω) : S := ⟨V i x, Submodule.subset_span (Set.mem_range_self x)⟩
+  let b := stdOrthonormalBasis ℝ S
+  refine ⟨Module.finrank ℝ S, fun x j => inner ℝ (b j) (v x), ?_⟩
+  intro x y
+  rw [hZ]
+  change inner ℝ (v x) (v y) = _
+  rw [← b.sum_inner_mul_inner (v x) (v y)]
+  exact sum_congr rfl fun j _ => by rw [real_inner_comm (b j) (v x)]
+
+/-- Equation (3.1) in tensor coordinates. The same coordinates work for
+every list of colours, including lists with repeated entries. -/
+theorem mixed_squares (hg : Gram Z) :
+    ∃ (n : Fin r → ℕ) (V : ∀ i, Ω → Fin (n i) → ℝ),
+      (∀ i x y, Z i x y = ∑ k, V i x k * V i y k) ∧
+      ∀ (w : Ω → ℝ) (I : Type*) [Fintype I] (c : I → Fin r),
+        pairMean w (fun x y => ∏ j, Z (c j) x y) =
+          ∑ k : (∀ j, Fin (n (c j))), (∑ x, w x * ∏ j, V (c j) x (k j)) ^ 2 := by
+  choose n V hV using hg
+  refine ⟨n, V, hV, ?_⟩
+  intro w I _ c
+  simp only [pairMean, hV, Fintype.prod_sum, prod_mul_distrib, sq, sum_mul_sum]
+  simp only [mul_sum]
+  conv_lhs =>
+    arg 2
+    ext
+    rw [sum_comm]
+  rw [sum_comm]
+  apply sum_congr rfl
+  intro k _
+  apply sum_congr rfl
+  intro x _
+  apply sum_congr rfl
+  intro y _
+  ring
+
+end MR.Selection
+end
+
+/-! # Section 3. A single partition for the cumulants and the characteristic function -/
+section
+noncomputable section
+namespace MR
+open Finset Cells Frequency Characteristic
+open scoped Classical
+
+variable {Ω C : Type} [Fintype Ω] [Fintype C] {r K : ℕ} {lam : ℝ}
+    {w : Ω → ℝ} {Z : Fin r → Ω → Ω → ℝ} {π : Ω → C}
+
+/-- Lemma 3.2. One partition works for all products of joint cumulants.
+We keep its moment estimates for the next lemma. -/
+theorem lemma_3_2 (hw : Selection.Law w) (hz : Selection.Hypotheses K lam w Z)
+    (hr100 : 100 ≤ r) (hl' : 1 ≤ lam) (hrb : 4001 * lam^2 ≤ (r : ℝ)) :
+    let D := ⌈4 * Selection.L r lam⌉₊
+    ∃ (A : Type) (_ : Fintype A) (label : Ω → A),
+      (Fintype.card A : ℝ) ≤ Real.exp ((Selection.threshold r lam) ^ (1/8 : ℝ) / 2) ∧
+      (∀ (n : ℕ) (d : Fin n → ℕ), (∑ j, d j) ≤ D →
+        ∀ f : ∀ j, Fin (d j) → Fin r,
+        -(1 / (r : ℝ)^(100 * D)) ≤ Cumulants.pair (weight w label) (fun a b' =>
+          ∏ j, Cumulants.joint (fun i => Z (f j i)) (cond w label a) (cond w label b'))) ∧
+      Sufficient.MomentConditions w label Z lam := by
+  have hr' : (1:ℝ) ≤ r := by exact_mod_cast (by omega : 1 ≤ r)
+  have hlr : lam ≤ r := by nlinarith
+  have ht : lam * r ≤ (r:ℝ)^2 := by rw [sq]; gcongr
+  have hL : 1 ≤ lam^2 * (r:ℝ)^3 :=
+    one_le_mul_of_one_le_of_one_le (one_le_pow₀ hl') (one_le_pow₀ hr')
+  let D := ⌈4 * Selection.L r lam⌉₊
+  have hd : 1 ≤ D := by
+    apply Nat.ceil_pos.mpr
+    unfold Selection.L
+    linarith
+  have hD : (D:ℝ) ≤ 4001 * lam^2 * (r:ℝ)^3 := by
+    have h := Nat.ceil_lt_add_one (by unfold Selection.L; positivity :
+      0 ≤ 4 * Selection.L r lam)
+    unfold D
+    unfold Selection.L at *
+    linarith
+  have hdr : D ≤ r^4 := by
+    have h : (D:ℝ) ≤ (r:ℝ)^4 := hD.trans
+      ((mul_le_mul_of_nonneg_right hrb (by positivity : 0 ≤ (r:ℝ)^3)).trans_eq (by ring))
+    exact_mod_cast h
+  obtain ⟨C,inst,label,hs,hcut⟩ := Partition.exists_cuts hr100 hd hdr hD hw hz
+  refine ⟨C,inst,label,hs,?_,Sufficient.of_cuts hw hz hr100 hl' ht hdr hcut⟩
+  intro n d hd' f
+  exact Mixed.lower (by omega) hd hdr hw hz hcut hd' f
+
+/-- Lemma 3.3. The same event works throughout the cube. Here third is the
+third centred tensor divided by six. The terms in the two exponentials
+are the second and third moments of the centred projection divided by
+two and six, respectively. -/
+theorem lemma_3_3 (hw : Selection.Law w) (hz : Selection.Hypotheses K lam w Z)
+    (hr : 2 ≤ r) (hl : 1 ≤ lam) (hk : Selection.threshold r lam ≤ K)
+    (hρ : 10000000 ≤ radius r)
+    (hs : (Fintype.card C : ℝ) ≤ Real.exp ((Selection.threshold r lam) ^ (1/8 : ℝ) / 2))
+    (h : Sufficient.MomentConditions w π Z lam) :
+    ∃ G : Finset (C × C), 1/2 ≤ ∑ c ∈ G, cellPair w π c ∧
+      ∀ c ∈ G, (∀ i, -(1/100000 : ℝ) ≤ mean w π c Z i) ∧
+        LocalFourier.Estimates lam (radius r) (sample w π c) (centered w π c Z) ∧
+        ∀ t : Fin r → ℝ, (∀ i, |t i| ≤ radius r) →
+          let q := sample w π c
+          let u := proj univ (centered w π c Z) t
+          ‖(Real.exp (raw univ q u 2 / 2) : ℂ) * phi univ q u -
+            Complex.exp (↑(-(raw univ q u 3 / 6)) * Complex.I)‖ ≤ 1024001 / radius r := by
+  obtain ⟨P,hP,hp⟩ := h
+  obtain ⟨G,hG,hgood⟩ := Norms.good_pairs (law_weight hw π).1 (law_weight hw π).2 hl hr hP
+  have hsize : (Fintype.card C : ℝ) ≤ Real.exp ((K : ℝ) ^ (1/8 : ℝ) / 2) := by
+    refine hs.trans (Real.exp_le_exp.mpr ?_)
+    exact div_le_div_of_nonneg_right
+      (Real.rpow_le_rpow (by unfold Selection.threshold; positivity) hk (by norm_num))
+      (by norm_num)
+  refine ⟨G ∩ bigPairs w π K, retained_mass hw π ((threshold_large hr hl).trans hk) hsize hG, ?_⟩
+  intro c hgc
+  obtain ⟨hcg,hcb⟩ := mem_inter.mp hgc
+  obtain ⟨h₁,h₂⟩ := mem_product.mp hcb
+  have est : LocalFourier.Estimates lam (radius r) (sample w π c) (centered w π c Z) :=
+    (hgood c hcg).estimates (by linarith) (fun _ => rfl) rfl (hp c.1 c.2)
+  refine ⟨mean_lower hz (mem_filter.mp h₁).2 (mem_filter.mp h₂).2,est,?_⟩
+  intro t ht
+  have hR : 1000000 ≤ radius r := by linarith
+  obtain ⟨ha, h2, hM, h4⟩ := parameter_bounds hR (radius_pow r) hl
+  have hR0 : 0 < radius r := by linarith
+  have hsmall : 512000 / radius r ≤ 1 := (div_le_iff₀ hR0).mpr (by linarith)
+  have hn : 3 ≤ 2 * r ^ 2 := by nlinarith
+  have hwc := law_sample hw π c
+  have hc := proj_centered univ t (fun i _ => centered_mean hw π c Z i)
+  have he := characteristic_estimate (fun x _ => hwc.1 x) hwc.2 hc hn (even_two_mul _)
+    (by positivity) ha h2 (est.projection univ t (fun i _ => ht i)) hM (h4.trans hsmall)
+  refine he.trans ?_
+  apply le_trans (add_le_add (exponential_tail hR (radius_pow r))
+    (mul_le_mul_of_nonneg_left h4 (by norm_num : (0 : ℝ) ≤ 2)))
+  exact le_of_eq (by ring)
+
+/-- Proposition 3.1, with the exact Fourier threshold on the fixed parameter. -/
+theorem proposition_3_1 (lam : ℝ) (hl : Frequency.lambdaMin ≤ lam) :
+    ∃ r₀ : ℕ, 2 ≤ r₀ ∧ ∀ r : ℕ, r₀ ≤ r → ∀ K : ℕ,
+      Selection.threshold r lam ≤ K → Selection.Statement r K lam := by
+  obtain ⟨hl₁,_,hb⟩ := lambda_bounds hl
+  obtain ⟨n,hn⟩ := exists_nat_ge (4001 * lam^2)
+  obtain ⟨m,hm,hρ⟩ := large_dimensions
+  refine ⟨max (max 100 n) m,hm.trans (le_max_right _ _),?_⟩
+  intro r hr K hk Ω _ w Z hw hz
+  obtain ⟨hrn,hrm⟩ := max_le_iff.mp hr
+  obtain ⟨hr100,hnr⟩ := max_le_iff.mp hrn
+  have hr₂ := hm.trans hrm
+  have hrb : 4001 * lam^2 ≤ r := hn.trans (by exact_mod_cast hnr)
+  obtain ⟨C,inst,π,hs,_,h⟩ := lemma_3_2 hw hz hr100 hl₁ hrb
+  obtain ⟨G,hG,hgood⟩ := lemma_3_3 hw hz hr₂ hl₁ hk (hρ r hrm).1 hs h
+  rw [← disintegrate_success hw π Z, ← neg_mul]
+  apply Fourier.average_cells univ G _ _ (subset_univ _)
+    (fun c _ => (law_cellPair hw π).1 c) _ hG (by omega : 1 ≤ r) b_pos hb
+  · intro c hc
+    obtain ⟨hmean,est,_⟩ := hgood c hc
+    have hwc := law_sample hw π c
+    exact LocalFourier.lower hwc.1 hwc.2 hmean (centered_mean hw π c Z) (fun _ _ => rfl)
+      hr₂ (hρ r hrm).1 (radius_pow r) hl (hρ r hrm).2 est
+  · intro c _
+    unfold Fourier.success
+    apply sum_nonneg
+    intro z _
+    split
+    · exact (law_sample hw π c).1 z
+    · exact le_rfl
+
+end MR
 end
 end
+
+/-- Proposition 3.1 on all finite laws, simultaneously for all admissible λ. -/
+theorem MR.selection_theorem : MR.Selection.AsymptoticStatement :=
+  ⟨MR.Frequency.lambdaMin, (MR.Frequency.lambda_bounds le_rfl).1, MR.proposition_3_1⟩
+
+/-! ## The book and the admissible-pair bound in the four-section manuscript -/
+
+namespace MR
+open Maximum
+open scoped Classical
+
+/-- Proposition 2.1. The threshold on the number of colours can depend on
+λ alone. The same threshold works for every admissible K and colouring. -/
+theorem proposition_2_1 (lam : ℝ) (hl : Frequency.lambdaMin ≤ lam) :
+    ∃ r₀ : ℕ, 2 ≤ r₀ ∧ ∀ r : ℕ, r₀ ≤ r → ∀ K : ℕ,
+      Selection.threshold r lam ≤ K → BookStep r K (1 / (100 * lam)) := by
+  have hl₁ := (Frequency.lambda_bounds hl).1
+  obtain ⟨s, _, hs⟩ := proposition_3_1 lam hl
+  obtain ⟨n, hn, _, hc⟩ := large_parameters lam hl₁
+  refine ⟨max n s, hn.trans (le_max_left _ _), ?_⟩
+  intro r hr K hk
+  obtain ⟨hrn, hrs⟩ := max_le_iff.mp hr
+  obtain ⟨hr₁, hlog, he, he₂, ht, hK⟩ := hc r hrn
+  exact book_of_selection hl₁ hr₁ hlog he he₂ ht (hK.trans hk) (hs r hrs K hk)
+
+/-- The test on all colours agrees with the test restricted to active
+colours, since a terminal colour has the zero kernel. -/
+theorem active_success {r : ℕ} (p : Model.Params r) (Q : Spines r) (X : Finset ℕ) :
+    Selection.success (Selection.uniform X) (Selection.restrictKernel p.data Q X) =
+      Selection.pairMean (Selection.uniform X) (fun x y =>
+        if ∀ i, p.t i ≤ p.b i → -1 < p.kernel Q X i x y then 1 else 0) := by
+  unfold Selection.success
+  congr 1
+  funext x y
+  have he : (∀ i, -1 < Selection.restrictKernel p.data Q X i x y) ↔
+      ∀ i, p.t i ≤ p.b i → -1 < p.kernel Q X i x y := by
+    refine ⟨fun h i _ => h i, fun h i => ?_⟩
+    by_cases hi : p.t i ≤ p.b i
+    · exact h i hi
+    · unfold Selection.restrictKernel
+      rw [Model.Params.kernel_zero hi]
+      norm_num
+  exact if_congr he rfl rfl
+
+/-- Lemma 4.1. The page model uses the minimizing laws on X. Bounds,
+Numerics and Comparison package the preceding deterministic estimates
+of Section 4, all established inside the proof of the book step.
+No moment bound or probability bound is assumed. -/
+theorem lemma_4_1 (lam : ℝ) (hl : Frequency.lambdaMin ≤ lam) :
+    ∃ r₀ : ℕ, 2 ≤ r₀ ∧ ∀ r : ℕ, r₀ ≤ r → ∀ K : ℕ,
+      Selection.threshold r lam ≤ K → ∀ p : Model.Params r,
+      p.T = lam * r → Bounds p.data → p.Numerics (K : ℝ) →
+      Stability.Comparison p lam → ∀ (Q : Spines r) (X : Finset ℕ),
+      Feasible p.data Q X → Unfinished p.data Q → Stable p.data Q X →
+      Real.exp (-p.T) ≤ Selection.pairMean (Selection.uniform X) (fun x y =>
+        if ∀ i, p.t i ≤ p.b i → -1 < p.kernel Q X i x y then 1 else 0) := by
+  have hl₁ := (Frequency.lambda_bounds hl).1
+  obtain ⟨s, _, hs⟩ := proposition_3_1 lam hl
+  obtain ⟨n, hn, _, hc⟩ := large_parameters lam hl₁
+  refine ⟨max n s, hn.trans (le_max_left _ _), ?_⟩
+  intro r hr K hk p ht hb hn' cmp Q X hf hu hst
+  obtain ⟨hrn, hrs⟩ := max_le_iff.mp hr
+  obtain ⟨hr₁, _, _, _, _, hK⟩ := hc r hrn
+  have num : Kernel.Parameters p.data K lam := ⟨hr₁, hK.trans hk, hl₁, ht, hn'.hT⟩
+  have hZ := Kernel.hypotheses num hb hf hst (Stability.localData hn' cmp hf hu)
+  rw [← active_success, ht]
+  exact hs r hrs K hk _ _ _ (Selection.law_uniform hf.nonempty) hZ
+
+end MR
+
+namespace MR.Scale
+
+/-- The precise decrement estimates for extension in Section 4.
+Only the old height enters the bounds. -/
+theorem extension_decrement {r T W a m α t h : ℝ} (ha : 0 < a) (haw : a ≤ W)
+    (hW : W = 8*T*t) (ht : 0 < t) (hm : 1 ≤ m) (hTr : 8*T ≤ r^2)
+    (hα : α = 1 / (2*t*m*slope a W h)) (hsmall : α ≤ 1/6) :
+    a / (2*t) ≤ m*α ∧ m*α ≤ 4*T ∧
+    -(m-1)*Real.log (1-α) ≤ 24*T/5 ∧ 24*T/5 ≤ r^2 := by
+  have hw := ha.trans_le haw
+  have hm₀ : 0 < m := by linarith
+  have hs := slope_pos ha haw h
+  have hα₀ : 0 ≤ α := by rw [hα]; positivity
+  obtain ⟨hl,hh⟩ := slope_bounds ha haw h
+  have he : m*α = 1 / (2*t*slope a W h) := by rw [hα]; field_simp
+  have hup : m*α ≤ 4*T := by
+    calc
+      _ = 1 / (2*t*slope a W h) := he
+      _ ≤ 1 / (2*t*(1/W)) :=
+        one_div_le_one_div_of_le (by positivity) (mul_le_mul_of_nonneg_left hl (by positivity))
+      _ = 4*T := by field_simp; linarith
+  refine ⟨?_, hup, ?_, by linarith [sq_nonneg r]⟩
+  · rw [he]
+    calc
+      _ = 1 / (2*t*(1/a)) := by field_simp
+      _ ≤ _ := one_div_le_one_div_of_le (by positivity)
+        (mul_le_mul_of_nonneg_left hh (by positivity))
+  · linarith only [(log_loss hm hα₀ hsmall).2, hup]
+
+end MR.Scale
 
 /-! # SmallOuter -/
 section
@@ -13893,7 +14324,6 @@ structure Data (χ : ℕ → ℕ → Fin r) (W : Finset ℕ) (b : Fin r → ℕ)
 
 namespace Data
 
-
 variable (D : Data χ W b q₀ K T)
 
 def t (i : Fin r) := prescribedLength (b i) (mass b) (D.h i) (margin b q₀ T i)
@@ -13948,14 +14378,12 @@ theorem sum_h : ∑ i, D.h i ≤ gamma q₀ T * mass b + (mass b : ℝ)/W.card +
   exact deficit_sum D.Wpos D.Bpos.le D.upos D.γpos.le (by simp [mass]) (degree_sum χ (D.subset hx))
     (fun i => (degree_deficit D.noBook (D.bpos i) D.Bpos (D.subset hx)).le)
 
-
 theorem b_le (i : Fin r) : b i ≤ K := by
   rcases D.hb i with h | h
   · rw [h]
     have hr : (1:ℝ) ≤ r := by linarith [D.hr]
     exact_mod_cast ((one_le_pow₀ hr).trans D.hK)
   · exact h.2
-
 
 theorem active (hi : D.t i ≤ b i) :
     D.h i + margin b q₀ T i ≤ (b i : ℝ) / 2 ∧
@@ -14034,8 +14462,6 @@ theorem logM_nonneg (hi : D.t i ≤ b i) : 0 ≤ log (D.M i) := by
   apply log_nonneg
   exact (one_le_div (D.ppos i hi)).mpr ((D.p_le_one hi).trans (one_le_exp (by norm_num)))
 
-
-
 theorem gamma_mass : gamma q₀ T * mass b = (1/10000:ℝ) * mass b * log q₀ / T := by
   have := D.Tpos
   unfold gamma
@@ -14081,7 +14507,6 @@ theorem budget : log (2*exp T) + 16*T*(∑ i, (D.t i : ℝ)) ≤ log D.X₀.card
     mul_le_mul_of_nonneg_right hr ht.le]
 
 end Data
-
 
 /-- A fixed-colour counterexample after padding. The additional colours
 have target one. For the original colours only closeness to K is needed. -/
@@ -14280,7 +14705,6 @@ theorem margin_upper (i : Fin r) : margin b q₀ T i ≤ (12/10000:ℝ) * K := b
   rw [← le_sub_iff_add_le, div_le_iff₀ (by positivity)]
   linarith [mul_le_mul ht hb (by positivity) hp.le, mul_nonneg hp.le (Nat.cast_nonneg (α := ℝ) K)]
 
-
 /-- The two units of integer rounding and the margin both fit inside
 the one-percent length budget. -/
 theorem short (hi : D.t i ≤ b i) : (D.t i : ℝ) + margin b q₀ T i ≤ 1/100 * (b i : ℝ) := by
@@ -14338,7 +14762,6 @@ theorem charge_margin (hi : D.t i ≤ b i) :
     _ ≤ 1 / (100 * T) * b i * (11/10 * log q₀) :=
       mul_le_mul_of_nonneg_left (D.logM_upper hi) (by positivity)
     _ = _ := by ring
-
 
 /-- The margin proportional to the actual target supplies a lower bound
 of order `K/T²`. -/
@@ -14595,8 +15018,7 @@ section
 namespace MR
 open Finset
 
-/-- Extend a finite colouring to the natural numbers and restrict the
-resulting monochromatic set to exactly k vertices. -/
+/-- Transfer the threshold to finite colourings with an exact k-clique. -/
 theorem finite_of_main (h : MainStatement) :
     ∃ c : ℝ, 0 < c ∧ ∀ r : ℕ, 2 ≤ r → ∃ k₀ : ℕ, ∀ k : ℕ, k₀ ≤ k →
       ∃ n : ℕ, (n : ℝ) ≤ (r : ℝ) ^ (r * k) * Real.exp (-c * k * Real.log r) ∧
@@ -14606,30 +15028,9 @@ theorem finite_of_main (h : MainStatement) :
   obtain ⟨c, hc, hr⟩ := h
   refine ⟨c, hc, fun r hr₂ => ?_⟩
   obtain ⟨k₀, hk₀⟩ := hr r hr₂
-  refine ⟨k₀, fun k hk => ⟨ramsey r k, hk₀ k hk, ?_⟩⟩
-  let n := ramsey r k
-  intro χ hs
-  let i₀ : Fin r := ⟨0, by omega⟩
-  let ψ : ℕ → ℕ → Fin r := fun x y =>
-    if hx : x < n then if hy : y < n then χ ⟨x,hx⟩ ⟨y,hy⟩ else i₀ else i₀
-  have hψ : SymmetricColour ψ := by
-    intro x y
-    by_cases hx : x < n <;> by_cases hy : y < n <;> simp [ψ, hx, hy, hs]
-  have he (x y : Fin n) : ψ x y = χ x y := by simp [ψ]
-  have hf : Forces r k n := (ramsey_spec r k hr₂).1
-  by_contra hno
-  apply hf ψ hψ
-  intro i Q hQ hm
-  change Q.card ≤ k - 1
-  by_contra hcard
-  obtain ⟨S, hS, hSk⟩ := exists_subset_card_eq (show k ≤ Q.card by omega)
-  have hsn : ∀ x ∈ S, x < n := fun _ hx => mem_range.mp (hQ (hS hx))
-  apply hno
-  refine ⟨i, S.attachFin hsn, (card_attachFin S hsn).trans hSk, ?_⟩
-  intro x hx y hy hxy
-  rw [← he]
-  exact hm _ (hS ((mem_attachFin hsn).mp hx)) _ (hS ((mem_attachFin hsn).mp hy))
-    (fun h => hxy (Fin.ext h))
+  refine ⟨max 1 k₀, fun k hk => ?_⟩
+  obtain ⟨hk1, hk'⟩ := max_le_iff.mp hk
+  exact ⟨ramsey r k, hk₀ k hk', (ramsey_finite_spec hr₂ hk1).1⟩
 
 end MR
 end
@@ -14640,7 +15041,7 @@ section
 
 namespace MR
 
-/-- Theorem 1.1, for the least forcing order. -/
+/-- Theorem 1.2, for the least forcing order. -/
 theorem ramsey_bound : MainStatement :=
   main_of_selection selection_theorem (small_of_selection selection_theorem)
 
@@ -14666,3 +15067,102 @@ theorem multicolour_ramsey :
             ∀ x ∈ Q, ∀ y ∈ Q, x ≠ y → χ x y = i :=
   MR.finite_of_main MR.ramsey_bound
 end
+
+namespace MR
+open Real
+
+/-- Theorem 1.2 with the explicit threshold from (2.2). For each fixed
+admissible λ, a single positive saving works for all colour counts. -/
+theorem ramsey_bound_explicit (lam : ℝ) (hl : Frequency.lambdaMin ≤ lam) :
+    ∃ c : ℝ, 0 < c ∧ ∃ r₀ : ℕ, 2 ≤ r₀ ∧ ∀ r : ℕ, 2 ≤ r →
+      ∃ k₀ : ℕ, (r₀ ≤ r → k₀ = 1 + ⌈Selection.threshold r lam⌉₊) ∧
+        ∀ k : ℕ, k₀ ≤ k → (ramsey r k : ℝ) ≤ (r : ℝ)^(((r : ℝ) - c) * k) := by
+  obtain ⟨d, hd, hsmall⟩ := ramsey_bound
+  obtain ⟨s, hs, hbook⟩ := proposition_2_1 lam hl
+  have hl1 := (Frequency.lambda_bounds hl).1
+  let η := 1 / (100 * lam)
+  have hη : 0 < η := by unfold η; positivity
+  have hη' : η ≤ 1 / 100 := one_div_le_one_div_of_le (by norm_num) (by linarith)
+  let r₀ := max s ⌈exp 2⌉₊
+  refine ⟨min d η, lt_min hd hη, r₀, hs.trans (le_max_left _ _), ?_⟩
+  intro r hr
+  have hr1 : (1 : ℝ) ≤ r := by exact_mod_cast (show 1 ≤ r by omega)
+  have weaken (k : ℕ) (a : ℝ) (ha : min d η ≤ a)
+      (h : (ramsey r k : ℝ) ≤ (r : ℝ)^(r*k) * exp (-a * k * log r)) :
+      (ramsey r k : ℝ) ≤ (r : ℝ)^(((r : ℝ) - min d η) * k) := by
+    rw [exponent_eq hr] at h
+    exact h.trans (Real.rpow_le_rpow_of_exponent_le hr1
+      (mul_le_mul_of_nonneg_right (sub_le_sub_left ha _) (Nat.cast_nonneg _)))
+  by_cases h : r₀ ≤ r
+  · obtain ⟨hsr, her⟩ := max_le_iff.mp h
+    have hlog : 2 ≤ log (r : ℝ) :=
+      (Real.log_exp 2).ge.trans (log_le_log (exp_pos _) (Nat.ceil_le.mp her))
+    refine ⟨1 + ⌈Selection.threshold r lam⌉₊, fun _ => rfl, ?_⟩
+    rintro (_|K) hk
+    · omega
+    have ht : Selection.threshold r lam ≤ K := Nat.ceil_le.mp (by omega)
+    have hK : 0 < K := by
+      have hp : (0 : ℝ) < K := lt_of_lt_of_le (exp_pos _) ht
+      exact_mod_cast hp
+    apply weaken (K+1) η (min_le_right _ _)
+    simpa only [Nat.cast_add, Nat.cast_one] using
+      diagonal_of_book hr hlog hη hη' hK (hbook r hsr K ht)
+  · obtain ⟨k₀, hk₀⟩ := hsmall r hr
+    exact ⟨k₀, fun h' => (h h').elim, fun k hk =>
+      weaken k d (min_le_left _ _) (hk₀ k hk)⟩
+
+end MR
+
+namespace MR
+
+/-- The main bound in the notation of Theorem 1.2. -/
+theorem theorem_1_2 :
+    ∃ c : ℝ, 0 < c ∧ ∀ r : ℕ, 2 ≤ r → ∃ k₀ : ℕ, ∀ k : ℕ, k₀ ≤ k →
+      (ramsey r k : ℝ) ≤ (r : ℝ)^(((r : ℝ) - c) * k) ∧
+      (r : ℝ)^(((r : ℝ) - c) * k) = (r : ℝ)^(r*k) * Real.exp (-c*k*Real.log r) := by
+  obtain ⟨c,hc,h⟩ := ramsey_bound
+  refine ⟨c,hc,fun r hr => ?_⟩
+  obtain ⟨k₀,hk₀⟩ := h r hr
+  exact ⟨k₀,fun k hk => ⟨(hk₀ k hk).trans_eq (exponent_eq hr c k), (exponent_eq hr c k).symm⟩⟩
+
+/-- Conjecture 1.1 (Morris, Conjecture 9.4), now a theorem. -/
+theorem conjecture_1_1 :
+    ∃ δ : ℝ, 0 < δ ∧ ∀ r : ℕ, 2 ≤ r → ∃ k₀ : ℕ, ∀ k : ℕ, k₀ ≤ k →
+      (ramsey r k : ℝ) ≤ (r : ℝ)^(r*k) * Real.exp (-δ*k) := morris
+
+end MR
+
+/-- The two bounds with the same witnesses, minimal forcing order and
+the explicit large-colour threshold. Only standard types occur here. -/
+theorem multicolour_ramsey_exact :
+    ∃ c lam : ℝ, 0 < c ∧ 1 ≤ lam ∧ 0 < c * Real.log 2 ∧
+      ∃ r₀ : ℕ, 2 ≤ r₀ ∧ ∀ r : ℕ, 2 ≤ r → ∃ k₀ : ℕ, 1 ≤ k₀ ∧
+        (r₀ ≤ r → k₀ = 1 + ⌈Real.exp (Real.exp (Real.exp
+          (10^8 * lam^2 * (r : ℝ)^3 * Real.log r)))⌉₊) ∧
+        ∀ k : ℕ, k₀ ≤ k → ∃ N : ℕ,
+          IsLeast {n : ℕ | ∀ χ : Fin n → Fin n → Fin r, (∀ x y, χ x y = χ y x) →
+            ∃ (i : Fin r) (Q : Finset (Fin n)), Q.card = k ∧
+              ∀ x ∈ Q, ∀ y ∈ Q, x ≠ y → χ x y = i} N ∧
+          (N : ℝ) ≤ (r : ℝ)^(((r : ℝ) - c) * k) ∧
+          (r : ℝ)^(((r : ℝ) - c) * k) = (r : ℝ)^(r*k) * Real.exp (-c*k*Real.log r) ∧
+          (N : ℝ) ≤ (r : ℝ)^(r*k) * Real.exp (-(c * Real.log 2)*k) := by
+  let lam := MR.Frequency.lambdaMin
+  have hl := (MR.Frequency.lambda_bounds (le_refl lam)).1
+  obtain ⟨c,hc,r₀,hr₀,h⟩ := MR.ramsey_bound_explicit lam le_rfl
+  refine ⟨c,lam,hc,hl,mul_pos hc (Real.log_pos (by norm_num)),r₀,hr₀,fun r hr => ?_⟩
+  obtain ⟨k₀,hk₀,hb⟩ := h r hr
+  refine ⟨max 1 k₀, le_max_left _ _, fun hr' => ?_, fun k hk => ?_⟩
+  · rw [hk₀ hr', max_eq_right (by omega : 1 ≤ 1 + ⌈MR.Selection.threshold r lam⌉₊)]
+    rfl
+  · obtain ⟨hk1,hk'⟩ := max_le_iff.mp hk
+    have he := (MR.exponent_eq hr c k).symm
+    refine ⟨MR.ramsey r k,MR.ramsey_finite_spec hr hk1,hb k hk',he,?_⟩
+    refine ((hb k hk').trans_eq he).trans ?_
+    apply mul_le_mul_of_nonneg_left _ (by positivity)
+    apply Real.exp_le_exp.mpr
+    have hlog : Real.log 2 ≤ Real.log r :=
+      Real.log_le_log (by norm_num) (by exact_mod_cast hr)
+    calc
+      -c * k * Real.log r = -(c * Real.log r) * k := by ring
+      _ ≤ -(c * Real.log 2) * k := mul_le_mul_of_nonneg_right
+        (neg_le_neg (mul_le_mul_of_nonneg_left hlog hc.le)) (by positivity)
