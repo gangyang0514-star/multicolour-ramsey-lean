@@ -1,0 +1,95 @@
+{
+  "description": "Selected fields from the two AXLE responses for the distributed Lean source. The source is provided separately. Request identifiers refer to the service records.",
+  "environment": {
+    "name": "lean-4.37.0",
+    "lean_toolchain": "leanprover/lean4:v4.37.0",
+    "repo_url": null,
+    "revision": null,
+    "subdir": null,
+    "imports": "import Mathlib",
+    "description": "Lean 4.37.0 with Mathlib"
+  },
+  "file": {
+    "name": "Ramsey.lean",
+    "bytes": 660096,
+    "lines": 14668,
+    "sha256": "8ca5bdff8ac561ae176e5b4d3f18b754cc539b0c1496175974a066efecd86ccf"
+  },
+  "check": {
+    "input": "Ramsey.lean followed immediately by the seven print commands from Audit.lean, without its import line or the blank line.",
+    "suffix": "#print axioms MR.selection_theorem\n#print axioms MR.book_of_selection\n#print axioms MR.small_of_selection\n#print axioms MR.ramsey_bound\n#print axioms MR.morris\n#print axioms MR.root_limsup\n#print axioms multicolour_ramsey\n",
+    "result": {
+      "failed_declarations": [],
+      "lean_messages": {
+        "errors": [],
+        "infos": [
+          "-:14669:0-14669:6: info: 'MR.selection_theorem' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14670:0-14670:6: info: 'MR.book_of_selection' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14671:0-14671:6: info: 'MR.small_of_selection' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14672:0-14672:6: info: 'MR.ramsey_bound' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14673:0-14673:6: info: 'MR.morris' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14674:0-14674:6: info: 'MR.root_limsup' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+          "-:14675:0-14675:6: info: 'multicolour_ramsey' depends on axioms: [propext, Classical.choice, Quot.sound]\n"
+        ],
+        "warnings": []
+      },
+      "okay": true,
+      "timings": {
+        "parse_ms": 56008,
+        "total_ms": 56710
+      },
+      "tool_messages": {
+        "errors": [],
+        "infos": [],
+        "warnings": []
+      },
+      "info": {
+        "request_id": "a4db23e4-a31f-4efe-aec5-f88d187775bb",
+        "environment": "lean-4.37.0",
+        "total_request_time_ms": 59017,
+        "cached_response": false
+      }
+    }
+  },
+  "verify_proof": {
+    "candidate": "Ramsey.lean",
+    "formal_statement_import": "import Mathlib",
+    "target_declaration": "theorem multicolour_ramsey :\n    ∃ c : ℝ, 0 < c ∧ ∀ r : ℕ, 2 ≤ r → ∃ k₀ : ℕ, ∀ k : ℕ, k₀ ≤ k →\n      ∃ n : ℕ, (n : ℝ) ≤ (r : ℝ) ^ (r * k) * Real.exp (-c * k * Real.log r) ∧\n        ∀ χ : Fin n → Fin n → Fin r, (∀ x y, χ x y = χ y x) →\n          ∃ (i : Fin r) (Q : Finset (Fin n)), Q.card = k ∧\n            ∀ x ∈ Q, ∀ y ∈ Q, x ≠ y → χ x y = i",
+    "options": {
+      "ignore_imports": false,
+      "use_def_eq": false,
+      "permitted_sorries": [],
+      "allow_statement_axioms": false,
+      "allow_bv_decide": false,
+      "environment": "lean-4.37.0",
+      "timeout_seconds": 300
+    },
+    "result": {
+      "failed_declarations": [],
+      "lean_messages": {
+        "errors": [],
+        "infos": [],
+        "warnings": []
+      },
+      "negation": null,
+      "okay": true,
+      "timings": {
+        "candidate_ms": 55616,
+        "declarations_ms": 1951,
+        "formal_statement_ms": 33,
+        "total_ms": 57893
+      },
+      "tool_messages": {
+        "errors": [],
+        "infos": [],
+        "warnings": []
+      },
+      "info": {
+        "request_id": "55a471a0-0806-4727-a2dd-5a110a0a2387",
+        "environment": "lean-4.37.0",
+        "total_request_time_ms": 58580,
+        "cached_response": false
+      }
+    }
+  }
+}
