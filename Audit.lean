@@ -45,9 +45,41 @@ import Ramsey
 #print axioms MR.root_limsup
 #print axioms MR.finite_of_main
 #print axioms multicolour_ramsey
+#print axioms MR.extremal_colouring
+#print axioms MR.multinomial_of_book
+#print axioms MR.diagonal_log_integrals
+#print axioms MR.diagonal_log_gain
+#print axioms MR.diagonal_page_gain
+#print axioms MR.forces_iff_finite
+#print axioms MR.ramsey_finite_spec
+#print axioms MR.Rectangle.moment_bound_sharp
+#print axioms MR.Scale.extension_decrement
+#print axioms MR.Selection.gram_of_inner
+#print axioms MR.Selection.mixed_squares
+#print axioms MR.lemma_3_2
+#print axioms MR.lemma_3_3
+#print axioms MR.proposition_3_1
+#print axioms MR.active_success
+#print axioms MR.lemma_4_1
+#print axioms MR.proposition_2_1
+#print axioms MR.ramsey_bound_explicit
+#print axioms MR.theorem_1_2
+#print axioms MR.conjecture_1_1
+#print axioms multicolour_ramsey_exact
+
 #check MR.selection_theorem
 #check MR.book_of_selection
 #check MR.padded_of_selection
 #check MR.small_of_selection
 #check MR.ramsey_bound
 #check multicolour_ramsey
+#check MR.lemma_3_2
+#check MR.lemma_3_3
+#check MR.proposition_3_1
+#check MR.active_success
+#check MR.lemma_4_1
+#check MR.proposition_2_1
+#check MR.ramsey_bound_explicit
+#check MR.theorem_1_2
+#check MR.conjecture_1_1
+#check multicolour_ramsey_exact
